@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spell Press</title>
+<style>
+:root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--table);color:var(--ink);font:17px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:18px clamp(16px,4vw,48px)}
+h1{font-size:26px;margin:0;font-weight:700;margin-right:auto}
+button,select{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;cursor:pointer;min-height:44px}
+button:hover:not(:disabled){background:#ffffff70}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--ink);color:var(--paper);font-weight:600}
+button.main:hover:not(:disabled){background:#2c3538}
+#feed{background:var(--ink);padding:0;overflow-x:auto;overflow-y:hidden}
+#slot{padding:22px clamp(16px,4vw,48px);min-width:min-content}
+canvas#paper{display:block;background:var(--paper);height:192px;width:auto}
+#bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:16px clamp(16px,4vw,48px);border-bottom:1.5px solid var(--line)}
+#say{flex:1 1 260px;min-height:1.45em}
+#say.bad{color:#8c1610;font-weight:600}
+main{padding:22px clamp(16px,4vw,48px) 60px;max-width:900px}
+nav{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+nav button{border-color:transparent;color:var(--soft)}
+nav button[aria-selected=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 20px}
+main{max-width:1100px}
+h2{font-size:19px;margin:28px 0 12px}
+label{display:flex;align-items:center;gap:10px}
+#name{font:inherit;font-size:26px;font-weight:700;width:min(100%,9.5em);padding:8px 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);text-transform:lowercase}
+#chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.part{background:var(--paper);border-radius:6px;padding:14px 16px 16px;min-height:236px;display:flex;flex-direction:column}
+.part.none{background:transparent;border:1.5px dashed var(--soft);color:var(--soft);justify-content:center;text-align:center}
+.top{display:flex;align-items:center;gap:4px}.top b{font-size:23px;margin-right:auto}
+.top button{border:0;padding:0;width:44px;font-size:20px}
+.part p{margin:0 0 12px;color:var(--soft);line-height:1.3}
+.part input{width:100%;accent-color:var(--ink);height:32px;margin:0;display:block}
+.ends{display:flex;justify-content:space-between;color:var(--soft);font-size:15px;margin-bottom:8px}
+#book{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#book button{text-align:left;line-height:1.25;padding:9px 12px}#book b{display:block;font-size:18px}#book span{color:var(--soft);font-size:15px}
+#shelf{display:flex;flex-wrap:wrap;gap:8px}#shelf div{display:flex;border:1.5px solid var(--ink);border-radius:6px}#shelf button{border:0;border-radius:4px}#shelf .x{padding:0;width:44px}
+input[type=range]{accent-color:var(--ink)}
+[hidden]{display:none!important}
+@media(max-width:700px){#chain{grid-template-columns:1fr}.part{min-height:0}.part.none{min-height:72px}canvas#paper{height:150px}}
+</style></head><body>
+<header><h1>Spell Press</h1><span id="who" class="soft">no printer yet</span>
+<button id="connect" class="main">Connect printer</button><button id="all">Show every device</button></header>
+<div id="feed" tabindex="0" aria-label="Sticker preview"><div id="slot"><canvas id="paper"></canvas></div></div>
+<div id="bar"><button id="print" class="main" disabled>Print sticker</button><button id="hello" disabled>Tiny test print</button>
+<label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label>
+<span id="say" role="status" aria-live="polite"></span></div>
+<main>
+<div class="row"><input id="name" maxlength="10" aria-label="Name your spell" autocomplete="off" spellcheck="false">
+<button id="play" class="main">Hear it</button><button id="plain">Hear it without</button><button id="luck">Surprise me</button><button id="keep">Keep it</button></div>
+<div id="chain"></div>
+<h2>Add an effect</h2><div id="book"></div>
+<div id="kept" hidden><h2>Your spells</h2><div id="shelf"></div></div>
+<h2>Hear it on your own sound</h2>
+<div class="row"><input type="file" id="own" accept="audio/*" aria-label="Choose a sound"></div>
+<p class="soft">This page plays a rough sketch of the spell. The norns does the real thing, live, in stereo.</p>
+</main>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),W=384,sleep=t=>new Promise(r=>setTimeout(r,t));
+const PAT="212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232";
+/* ---------- the effects, a sketch of what the norns does. a and w (twist) go 0 to 1 ---------- */
+const lx=(v,a,b)=>a*Math.pow(b/a,v),ln=(v,a,b)=>a+(b-a)*v,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+function lp(x,f,sr){const k=1-Math.exp(-6.2832*Math.min(f,sr*.45)/sr),o=new Float32Array(x.length);let a=0,b=0;for(let i=0;i<x.length;i++){a+=k*(x[i]-a);b+=k*(a-b);o[i]=b}return o}
+const at=(x,p)=>{if(p<0||p>=x.length-1)return 0;const j=p|0,f=p-j;return x[j]*(1-f)+x[j+1]*f};
+function shift(x,r,T,sr){const o=new Float32Array(x.length),n=T*sr;for(let i=0;i<x.length;i++)for(let h=0;h<2;h++){const p=(i/n+h/2)%1,s=Math.sin(p*Math.PI);o[i]+=at(x,i-(r<1?p*(1-r):(1-p)*(r-1))*n)*s*s}return o}
+function room(x,size,damp,sr){const o=new Float32Array(x.length),q=sr/44100;for(const t of[1116,1188,1277,1356,1422,1491,1557,1617]){const n=Math.round(t*q),b=new Float32Array(n);let s=0,j=0;for(let i=0;i<x.length;i++){const y=b[j];s=y*(1-damp*.4)+s*damp*.4;b[j]=x[i]*.03+s*(size*.28+.7);o[i]+=y;if(++j===n)j=0}}
+  for(const t of[556,441,341,225]){const n=Math.round(t*q),b=new Float32Array(n);let j=0;for(let i=0;i<x.length;i++){const y=b[j],v=o[i];o[i]=y-v;b[j]=v+y*.5;if(++j===n)j=0}}return o}
+const mix=(x,f)=>{const o=new Float32Array(x.length);for(let i=0;i<x.length;i++)o[i]=f(i);return o},dice=s=>()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff;
+const LOW=[.89,.84,.8,.75,.667,.5,.5,.5,.375,.25],HIGH=[1.125,1.25,1.333,1.5,1.5,2,2,2,3,4],ICE=[.5,.5,.5,.75,1,1,1,1.5,2,2];
+const FX=[
+ {n:"freeze",say:"holds one moment underneath you",lo:"low",hi:"high",f(x,a,w,sr){const s=Math.round(sr*.25),m=ICE[Math.round(w*9)],r=dice(5),o=x.slice(),n=Math.round(sr/3);for(let v=0;v<6;v++)for(let st=s+Math.round(.8*sr)+v*n/6|0;st<x.length;st+=n){const p=s+r()*.13*sr;for(let i=0;i<n&&st+i<x.length;i++)o[st+i]+=at(x,p+i*m)*Math.sin(Math.PI*i/n)*a*1.1*cl((st+i-s-.8*sr)/(.8*sr),0,1)}return o}},
+ {n:"reverse",say:"little pieces of you, backwards",lo:"short",hi:"long",f(x,a,w,sr){const T=lx(w,.12,1.4)*sr;return mix(x,i=>{let b=0;for(let h=0;h<2;h++){const p=(i/T+h/2)%1,s=Math.sin(p*Math.PI);b+=at(x,i-2*p*T)*s*s}return x[i]*(1-a)+b*a*1.2})}},
+ {n:"sink",say:"your sound, lower",lo:"a little",hi:"very deep",f(x,a,w,sr){const l=lp(shift(x,LOW[Math.round(w*9)],.12,sr),3500,sr);return mix(x,i=>x[i]*(1-a)+l[i]*a*1.7)}},
+ {n:"rise",say:"higher, and far away",lo:"a little",hi:"very high",f(x,a,w,sr){const h=room(lp(shift(x,HIGH[Math.round(w*9)],.1,sr),5000,sr),.92,.4,sr);return mix(x,i=>x[i]+h[i]*a*2)}},
+ {n:"drown",say:"a very large, very wet room",lo:"dark",hi:"bright",f(x,a,w,sr){const h=room(x,.97,ln(w,.9,.05),sr);return mix(x,i=>x[i]*(1-a*.8)+h[i]*a*2.2)}},
+ {n:"echo",say:"tape repeats",lo:"quick",hi:"slow",f(x,a,w,sr){const n=Math.round(lx(w,.09,.95)*sr),b=new Float32Array(n),g=ln(a,.25,.88),k=1-Math.exp(-6.2832*2600/sr);let j=0,s=0;return mix(x,i=>{const y=b[j];s+=k*(x[i]+Math.tanh(y)*g-s);b[j]=s;if(++j===n)j=0;return x[i]+y*.8})}},
+ {n:"wobble",say:"a tired tape machine",lo:"slow",hi:"fast",f(x,a,w,sr){const q=lx(w,.3,7);return lp(mix(x,i=>{const t=i/sr*6.2832*q;return at(x,i-sr*(.02+(Math.sin(t)*.5+Math.sin(t*.73+1)*Math.sin(t*.31)*.5)*a*.018/Math.max(1,q)))}),5500,sr)}},
+ {n:"rust",say:"your sound, corroded",lo:"soft",hi:"sharp",f(x,a,w,sr){const R=lx(a,14000,1500),b=lx(w,.002,.08);let c=1,h=0;return lp(mix(x,i=>{c+=R/sr;if(c>=1){c%=1;h=Math.round(x[i]/b)*b}return h}),cl(R*ln(w,.4,2),200,15000),sr)}},
+ {n:"burn",say:"too much, warmly",lo:"dark",hi:"bright",f(x,a,w,sr){const d=lx(a,2,40),g=ln(a,.7,.4);return lp(mix(x,i=>Math.tanh(x[i]*d)*g),lx(w,900,9000),sr)}},
+ {n:"flicker",say:"a bad light bulb",lo:"slow",hi:"fast",f(x,a,w,sr){const n=Math.round(sr/lx(w,2,20)),r=dice(9),d=Math.min(1,ln(a,.3,1.4));let on=1,s=1;return mix(x,i=>{if(i%n===0)on=r()>.45?1:0;s+=(on-s)*.003*24000/sr;return x[i]*(1-(1-s)*d)})}},
+ {n:"crumble",say:"pieces land in the wrong places",lo:"big",hi:"tiny",f(x,a,w,sr){const n=Math.round(sr/lx(w,2.5,14)),r=dice(21),o=mix(x,i=>x[i]*(1-a)),B=[1,2,1,.5,1,2];for(let v=0;v<6;v++)for(let st=Math.round(v*n/6);st<x.length;st+=n){const p=st-(.45+r()*1.05)*sr;for(let i=0;i<n&&st+i<x.length;i++)o[st+i]+=at(x,p+i*B[v])*Math.sin(Math.PI*i/n)*a*1.2}return o}},
+ {n:"under",say:"heard through deep water",lo:"still",hi:"stormy",f(x,a,w,sr){const f0=lx(a,1800,160),q=lx(w,.05,3.5);let l=0,b=0;return mix(x,i=>{const f=2*Math.sin(Math.PI*cl(f0*(1.12+.57*Math.sin(i/sr*6.2832*q)),60,sr/7)/sr);l+=f*b;b+=f*(x[i]-l-.45*b);return l*1.3})}}];
+function phrase(sr){const o=new Float32Array(Math.round(sr*8)),N=[[0,196],[.55,293.66],[1.1,349.23],[1.9,440],[2.6,261.63],[3.4,392]];for(const[t,f]of N)for(let i=0,s=Math.round((t+.02)*sr);s+i<o.length;i++){const q=i/sr,e=Math.exp(-q*1.1)*Math.min(1,q*150);o[s+i]+=.2*e*(Math.sin(6.2832*f*q)+.45*Math.sin(6.2832*f*2.001*q)*Math.exp(-q*2)+.25*Math.sin(6.2832*f*3.003*q)*Math.exp(-q*4)+.5*Math.sin(3.1416*f*q))}return o}
+function cook(x,parts,sr){for(const p of parts)x=FX[p.e].f(x,p.a/9,p.w/9,sr);let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m>.95){const g=.95/m;for(let i=0;i<x.length;i++)x[i]*=g}return x}
+function fromCanvas(c,dots,bri){const w=c.width,h=c.height,p=c.getContext("2d").getImageData(0,0,w,h).data,g=new Float32Array(w*h),im=blank(h);
+  for(let i=0;i<w*h;i++){const a=p[i*4+3]/255;g[i]=(.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])*a+255*(1-a)+bri}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,on=g[i]<128,e=(g[i]-(on?0:255))/16;if(on)im.b[y*48+(x>>3)]|=128>>(x&7);
+    if(dots){if(x+1<w)g[i+1]+=e*7;if(y+1<h){if(x)g[i+w-1]+=e*3;g[i+w]+=e*5;if(x+1<w)g[i+w+1]+=e}}}
+  return im}
+function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";return[c,x]}
+function paint(done=0){const c=$("paper"),h=img.h;if(c.width!==h||c.height!==W){c.width=h;c.height=W}
+  const x=c.getContext("2d"),o=x.createImageData(h,W),p=new Uint32Array(o.data.buffer);
+  for(let y=0;y<h;y++){const back=y<done?0xffb9c4f2:0xfffcfdfc;for(let q=0;q<W;q++)p[(W-1-q)*h+y]=img.b[y*48+(q>>3)]&(128>>(q&7))?0xff1a1814:back}
+  x.putImageData(o,0,0)}
+
+function blank(h){return{h,b:new Uint8Array(48*h)}}
+let img,parts=[{e:8,a:5,w:4},{e:4,a:6,w:3}],voice=null,own=null;const SR=24000,DRY=phrase(SR);
+const tidy=s=>s.toUpperCase().replace(/[^A-Z0-9 ]/g,"").slice(0,10),nameOf=()=>tidy($("name").value).trim()||"NAMELESS";
+/* 91, three lots of effect (2 digits), how much, twist, then the name */
+const recipe=()=>"91"+[0,1,2].map(i=>parts[i]?String(parts[i].e+1).padStart(2,"0")+parts[i].a+parts[i].w:"0000").join("");
+function bars(d,name){const v=[105];for(let i=0;i<d.length;i+=2)v.push(+d.substr(i,2));v.push(100);for(const c of name)v.push(c.charCodeAt(0)-32);
+  v.push(v.reduce((s,x,i)=>s+x*(i||1),0)%103);return v.map(x=>PAT.substr(x*6,6)).join("")+"2331112"}
+/* ---------- the sticker: name, what it does to a sound, what is inside, and the code ---------- */
+function card(){const nm=nameOf(),b=bars(recipe(),nm),m=3;let n=0;for(const c of b)n+=+c;const L=Math.max(620,n*m+72),[c,x]=cv(L,W);
+  const F=(s,w)=>`${w} ${s}px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif`;x.textBaseline="alphabetic";
+  x.font=F(74,700);x.fillText(nm.toLowerCase(),36,78);
+  const y=cook(DRY.slice(0,SR*5),parts,SR),cols=Math.floor((L-72)/6),k=Math.floor(y.length/cols);let top=.05;const p=[];
+  for(let i=0;i<cols;i++){let q=0;for(let j=0;j<k;j++)q=Math.max(q,Math.abs(y[i*k+j]));p.push(q);top=Math.max(top,q)}
+  p.forEach((q,i)=>{const h=Math.max(2,Math.round(q/top*48));x.fillRect(36+i*6,150-h,3,h*2)});
+  x.font=F(26,700);let t=parts.map(q=>`${FX[q.e].n} ${q.a}`).join("  >  ");x.fillText(t,36,236);
+  let X=Math.round((L-n*m)/2);[...b].forEach((w,i)=>{if(i%2===0)x.fillRect(X,254,w*m,112);X+=w*m});
+  const[r,z]=cv(W,L);z.translate(W,0);z.rotate(Math.PI/2);z.drawImage(c,0,0);return fromCanvas(r,false,0)}
+function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";return[c,x]}
+function words(text,size){const[c,x]=cv(W,Math.round(size*1.2)+24);x.font=`700 ${size}px sans-serif`;x.textBaseline="middle";x.fillText(text,8,c.height/2);return fromCanvas(c,false,0)}
+function refresh(){img=card();paint();if(!busy)say(parts.length?`Sticker is ${(img.h/203).toFixed(1)} inches long`:"Add an effect to begin.")}
+/* ---------- talking to the printer ---------- */
+const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
+let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
+function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
+function buttons(){const on=!!out&&!busy;$("print").disabled=!on||!parts.length;$("hello").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+function onCredit(e){const b=bytes(e.target.value);
+  if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
+  else if(b[0]===2&&b.length>=3){const n=b[1]|b[2]<<8;if(n>=20)size=Math.min(n,200)}}
+function onReply(e){const b=[...bytes(e.target.value)];if(mail.length)mail.shift()(b);else inbox.push(b)}
+function reply(ms){if(inbox.length)return Promise.resolve(inbox.shift());return new Promise(r=>{const f=b=>{clearTimeout(t);r(b)},t=setTimeout(()=>{mail=mail.filter(m=>m!==f);r(null)},ms);mail.push(f)})}
+async function send(a){a=Uint8Array.from(a);let i=0;
+  while(i<a.length){
+    if(!out)throw Error("gone");
+    if(credits!==null&&credits<=0){let ok=false;await Promise.race([new Promise(r=>wake.push(()=>{ok=true;r()})),sleep(3000)]);if(!ok)credits=1;continue}
+    const part=a.slice(i,i+size);
+    try{out.properties.writeWithoutResponse?await out.writeValueWithoutResponse(part):await out.writeValueWithResponse(part)}
+    catch(err){if(size>20&&out){size=size>100?100:20;await sleep(60);continue}throw err}
+    i+=part.length;send.count+=part.length;
+    if(credits!==null)credits--;else await sleep(12)}}
+send.count=0;
+async function ask(cmd){inbox=[];await send(cmd);return reply(900)}
+async function connect(any){
+  if(!navigator.bluetooth){say("This browser can't use Bluetooth. Open this page in Chrome or Edge on your Windows laptop.",true);return}
+  try{
+    const o={optionalServices:[U("ff00")]};
+    if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
+    dev=await navigator.bluetooth.requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
+    dev.ongattserverdisconnected=()=>{out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)};
+    credits=null;size=100;
+    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=await s.getCharacteristics(),by=n=>cs.find(c=>c.uuid===U(n));
+    if(!by("ff02"))throw Error("no writer");
+    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c&&(c.properties.notify||c.properties.indicate)){c.oncharacteristicvaluechanged=f;await c.startNotifications()}}
+    out=by("ff02");await sleep(400);
+    const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
+    $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say("Connected. Try the tiny test print first.");
+  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If it wasn't listed, try Show every device.");
+    else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
+  busy=false;buttons()}
+async function print(im,show){
+  busy=true;buttons();
+  try{
+    const st=await ask([16,255,64]);
+    if(st&&st.length===1){const b=st[0];if(b&2)throw Error("The lid is open.");if(b&4)throw Error("It's out of paper.");if(b&0x50)throw Error("It's too hot. Give it a few minutes to cool down.");if(b&8)throw Error("The battery is too low. Plug it in for a while.")}
+    const total=im.b.length;inbox=[];
+    await send([16,255,16,0,+$("dark").value]);await reply(700);
+    await send(new Uint8Array(12));await send([16,255,241,3]);
+    await send([29,118,48,0,48,0,im.h&255,im.h>>8]);
+    const from=send.count,timer=setInterval(()=>{const f=Math.min(1,(send.count-from)/total);say(`Printing ${Math.round(f*100)}%. Keep this page in front.`);if(show)paint(f*im.h)},150);
+    try{await send(im.b)}finally{clearInterval(timer)}
+    if(show)paint(im.h);
+    await send([27,74,100]);inbox=[];await send([16,255,241,69]);say("Finishing…");
+    const ok=await reply(8000+im.h*10);await sleep(600);
+    say(ok?"Done. Tear it off gently.":"Everything was sent. If nothing came out, tell Claude exactly that.");
+  }catch(e){say(out?e.message:"The printer disconnected partway. Switch it off and on, then connect again.",true)}
+  if(show&&img)paint();busy=false;buttons()}
+
+/* ---------- hearing it ---------- */
+let AC,ticket=0;
+function stop(){ticket++;if(voice){try{voice.stop()}catch{}voice=null}$("play").textContent="Hear it"}
+async function hear(wet){const was=!!voice;stop();if(was&&wet)return;AC=AC||new AudioContext();await AC.resume();const me=ticket;await sleep(20);
+  const y=cook((own||DRY).slice(),wet?parts:[],SR),b=AC.createBuffer(1,y.length,SR);if(me!==ticket)return;b.copyToChannel(y,0);voice=AC.createBufferSource();voice.buffer=b;voice.connect(AC.destination);const v=voice;v.onended=()=>{if(voice===v)stop()};v.start();$("play").textContent="Stop"}
+let later;const changed=()=>{stop();clearTimeout(later);later=setTimeout(refresh,120)};
+/* ---------- controls ---------- */
+const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s)e.textContent=s;return e};
+function draw(){const C=$("chain");C.textContent="";for(let i=0;i<3;i++){const q=parts[i];
+  if(!q){C.append(el("div","part none",i===0?"first effect":i===1?"then this":"and then this"));continue}
+  const f=FX[q.e],d=el("div","part"),t=el("div","top");t.append(el("b","",f.n));
+  const tb=(s,l,fn,ok)=>{const b=el("button","",s);b.setAttribute("aria-label",l+" "+f.n);b.disabled=!ok;b.onclick=()=>{fn();draw();changed();buttons()};t.append(b)};
+  tb("‹","earlier",()=>parts.splice(i-1,2,parts[i],parts[i-1]),i>0);tb("›","later",()=>parts.splice(i,2,parts[i+1],parts[i]),i<parts.length-1);tb("×","remove",()=>parts.splice(i,1),true);
+  d.append(t,el("p","",f.say));
+  for(const[k,lo,hi,mn,l]of[["a","faint","strong",1,"strength"],["w",f.lo,f.hi,0,"twist"]]){const r=el("input");r.type="range";r.min=mn;r.max=9;r.value=q[k];r.setAttribute("aria-label",f.n+" "+l+", "+lo+" to "+hi);r.oninput=()=>{q[k]=+r.value;changed()};const e=el("div","ends");e.append(el("span","",lo),el("span","",hi));d.append(r,e)}
+  C.append(d)}
+  document.querySelectorAll("#book button").forEach(b=>b.disabled=parts.length>=3)}
+FX.forEach((f,e)=>{const b=el("button");b.append(el("b","",f.n),el("span","",f.say));b.onclick=()=>{if(parts.length<3){parts.push({e,a:5,w:5});draw();changed();buttons()}};$("book").append(b)});
+const A="ash bone cold dim dusk ember fog ghost glass grey hollow honey low lost mild moss night old pale salt silver slow soft tin velvet warm wax wet".split(" "),Z="bell bird bloom door drift hum lamp lake moth mouth oak pond rain rust sea sky stone tide tooth wing wolf wood".split(" "),R=n=>Math.floor(Math.random()*n);
+function invent(){let s;do s=A[R(A.length)]+" "+Z[R(Z.length)];while(s.length>10);return s}
+$("luck").onclick=()=>{const deck=FX.map((_,i)=>i).sort(()=>Math.random()-.5);parts=deck.slice(0,1+R(3)).map(e=>({e,a:3+R(6),w:R(10)}));$("name").value=invent();draw();changed();buttons()};
+let shelf=[];try{shelf=JSON.parse(localStorage.getItem("spells")||"[]")}catch{}
+function store(){try{localStorage.setItem("spells",JSON.stringify(shelf))}catch{}const S=$("shelf");S.textContent="";$("kept").hidden=!shelf.length;
+  shelf.forEach((s,i)=>{const d=el("div"),b=el("button","",s.n.toLowerCase()),x=el("button","x","×");x.setAttribute("aria-label","throw away "+s.n);b.onclick=()=>{parts=s.p.map(q=>({...q}));$("name").value=s.n.toLowerCase();draw();changed();buttons()};x.onclick=()=>{shelf.splice(i,1);store()};d.append(b,x);S.append(d)})}
+$("keep").onclick=()=>{if(!parts.length)return;const n=nameOf();shelf=shelf.filter(s=>s.n!==n);shelf.push({n,p:parts.map(q=>({...q}))});store();say(n.toLowerCase()+" is kept at the bottom of the page.")};
+$("name").oninput=()=>{const t=tidy($("name").value).toLowerCase();if(t!==$("name").value)$("name").value=t;changed()};
+$("own").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=new OfflineAudioContext(1,1,SR),b=await o.decodeAudioData(await f.arrayBuffer()),n=Math.min(b.length,SR*12),y=new Float32Array(n+SR*3);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<n;i++)y[i]+=q[i]/b.numberOfChannels}own=y;hear(true)}catch{say("I can't open that kind of sound. Try a WAV or MP3.",true)}};
+$("play").onclick=()=>hear(true);$("plain").onclick=()=>hear(false);
+$("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
+$("print").onclick=()=>{refresh();print(img,true)};$("hello").onclick=()=>print(words("hello, spell",48),false);
+$("name").value="wet ember";draw();store();refresh();buttons();
+</script></body></html>
