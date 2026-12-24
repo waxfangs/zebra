@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wave Press</title>
+<style>
+:root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--table);color:var(--ink);font:17px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:18px clamp(16px,4vw,48px)}
+h1{font-size:26px;margin:0;font-weight:700;margin-right:auto}
+button,select{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;cursor:pointer;min-height:44px}
+button:hover:not(:disabled){background:#ffffff70}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--ink);color:var(--paper);font-weight:600}
+button.main:hover:not(:disabled){background:#2c3538}
+#feed{background:var(--ink);padding:0;overflow-x:auto;overflow-y:hidden}
+#slot{padding:22px clamp(16px,4vw,48px);min-width:min-content}
+canvas#paper{display:block;background:var(--paper);height:192px;width:auto}
+#bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:16px clamp(16px,4vw,48px);border-bottom:1.5px solid var(--line)}
+#say{flex:1 1 260px;min-height:1.45em}
+#say.bad{color:#8c1610;font-weight:600}
+main{padding:22px clamp(16px,4vw,48px) 60px;max-width:900px}
+nav{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+nav button{border-color:transparent;color:var(--soft)}
+nav button[aria-selected=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:0 0 22px}
+main{max-width:1100px}h2{font-size:19px;margin:0 0 12px}
+label{display:flex;align-items:center;gap:10px}
+#title{font:inherit;font-size:20px;width:min(100%,16em);padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
+#rec.on{background:var(--go);border-color:var(--go)}
+#looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:26px}
+#looks button{padding:0;text-align:left;overflow:hidden;background:var(--paper);border-color:transparent;line-height:1.3}
+#looks button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+#looks canvas{display:block;width:100%;height:96px;object-fit:cover;object-position:center}
+#looks b{display:block;font-size:19px;padding:8px 14px 0}#looks span{display:block;color:var(--soft);font-size:15px;padding:0 14px 12px}
+input[type=range]{accent-color:var(--ink);width:180px;height:32px}
+@media(max-width:600px){#looks{grid-template-columns:1fr 1fr}#looks span{display:none}#looks b{padding-bottom:10px}canvas#paper{height:150px}}
+</style></head><body>
+<header><h1>Wave Press</h1><span id="who" class="soft">no printer yet</span>
+<button id="connect" class="main">Connect printer</button><button id="all">Show every device</button></header>
+<div id="feed" tabindex="0" aria-label="Print preview"><div id="slot"><canvas id="paper"></canvas></div></div>
+<div id="bar"><button id="print" class="main" disabled>Print</button><button id="hello" disabled>Tiny test print</button><button id="save">Save picture</button>
+<label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label>
+<span id="say" role="status" aria-live="polite"></span></div>
+<main>
+<h2>Your sound</h2>
+<div class="row"><button id="rec" class="main">Record</button><label>or choose a file <input type="file" id="own" accept="audio/*,video/mp4"></label><button id="play">Play it</button><span id="which" class="soft"></span></div>
+<h2>How it is drawn</h2><div id="looks"></div>
+<div class="row"><label>Paper <select id="len"><option value="800">short</option><option value="1600" selected>medium</option><option value="3200">long</option><option value="5600">very long</option></select></label>
+<label>Detail <input type="range" id="det" min="0" max="10" value="5"></label></div>
+<div class="row"><label>Caption <input id="title" maxlength="40" placeholder="leave empty for none" autocomplete="off"></label></div>
+<p class="soft">Recordings stay on this device. Nothing is uploaded.</p>
+</main>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t));
+/* ---------- the effects, a sketch of what the norns does. a and w (twist) go 0 to 1 ---------- */
+const lx=(v,a,b)=>a*Math.pow(b/a,v),ln=(v,a,b)=>a+(b-a)*v,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+function lp(x,f,sr){const k=1-Math.exp(-6.2832*Math.min(f,sr*.45)/sr),o=new Float32Array(x.length);let a=0,b=0;for(let i=0;i<x.length;i++){a+=k*(x[i]-a);b+=k*(a-b);o[i]=b}return o}
+const at=(x,p)=>{if(p<0||p>=x.length-1)return 0;const j=p|0,f=p-j;return x[j]*(1-f)+x[j+1]*f};
+function shift(x,r,T,sr){const o=new Float32Array(x.length),n=T*sr;for(let i=0;i<x.length;i++)for(let h=0;h<2;h++){const p=(i/n+h/2)%1,s=Math.sin(p*Math.PI);o[i]+=at(x,i-(r<1?p*(1-r):(1-p)*(r-1))*n)*s*s}return o}
+function room(x,size,damp,sr){const o=new Float32Array(x.length),q=sr/44100;for(const t of[1116,1188,1277,1356,1422,1491,1557,1617]){const n=Math.round(t*q),b=new Float32Array(n);let s=0,j=0;for(let i=0;i<x.length;i++){const y=b[j];s=y*(1-damp*.4)+s*damp*.4;b[j]=x[i]*.03+s*(size*.28+.7);o[i]+=y;if(++j===n)j=0}}
+  for(const t of[556,441,341,225]){const n=Math.round(t*q),b=new Float32Array(n);let j=0;for(let i=0;i<x.length;i++){const y=b[j],v=o[i];o[i]=y-v;b[j]=v+y*.5;if(++j===n)j=0}}return o}
+const mix=(x,f)=>{const o=new Float32Array(x.length);for(let i=0;i<x.length;i++)o[i]=f(i);return o},dice=s=>()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff;
+const LOW=[.89,.84,.8,.75,.667,.5,.5,.5,.375,.25],HIGH=[1.125,1.25,1.333,1.5,1.5,2,2,2,3,4],ICE=[.5,.5,.5,.75,1,1,1,1.5,2,2];
+const FX=[
+ {n:"freeze",say:"holds one moment underneath you",lo:"low",hi:"high",f(x,a,w,sr){const s=Math.round(sr*.25),m=ICE[Math.round(w*9)],r=dice(5),o=x.slice(),n=Math.round(sr/3);for(let v=0;v<6;v++)for(let st=s+Math.round(.8*sr)+v*n/6|0;st<x.length;st+=n){const p=s+r()*.13*sr;for(let i=0;i<n&&st+i<x.length;i++)o[st+i]+=at(x,p+i*m)*Math.sin(Math.PI*i/n)*a*1.1*cl((st+i-s-.8*sr)/(.8*sr),0,1)}return o}},
+ {n:"reverse",say:"little pieces of you, backwards",lo:"short",hi:"long",f(x,a,w,sr){const T=lx(w,.12,1.4)*sr;return mix(x,i=>{let b=0;for(let h=0;h<2;h++){const p=(i/T+h/2)%1,s=Math.sin(p*Math.PI);b+=at(x,i-2*p*T)*s*s}return x[i]*(1-a)+b*a*1.2})}},
+ {n:"sink",say:"your sound, lower",lo:"a little",hi:"very deep",f(x,a,w,sr){const l=lp(shift(x,LOW[Math.round(w*9)],.12,sr),3500,sr);return mix(x,i=>x[i]*(1-a)+l[i]*a*1.7)}},
+ {n:"rise",say:"higher, and far away",lo:"a little",hi:"very high",f(x,a,w,sr){const h=room(lp(shift(x,HIGH[Math.round(w*9)],.1,sr),5000,sr),.92,.4,sr);return mix(x,i=>x[i]+h[i]*a*2)}},
+ {n:"drown",say:"a very large, very wet room",lo:"dark",hi:"bright",f(x,a,w,sr){const h=room(x,.97,ln(w,.9,.05),sr);return mix(x,i=>x[i]*(1-a*.8)+h[i]*a*2.2)}},
+ {n:"echo",say:"tape repeats",lo:"quick",hi:"slow",f(x,a,w,sr){const n=Math.round(lx(w,.09,.95)*sr),b=new Float32Array(n),g=ln(a,.25,.88),k=1-Math.exp(-6.2832*2600/sr);let j=0,s=0;return mix(x,i=>{const y=b[j];s+=k*(x[i]+Math.tanh(y)*g-s);b[j]=s;if(++j===n)j=0;return x[i]+y*.8})}},
+ {n:"wobble",say:"a tired tape machine",lo:"slow",hi:"fast",f(x,a,w,sr){const q=lx(w,.3,7);return lp(mix(x,i=>{const t=i/sr*6.2832*q;return at(x,i-sr*(.02+(Math.sin(t)*.5+Math.sin(t*.73+1)*Math.sin(t*.31)*.5)*a*.018/Math.max(1,q)))}),5500,sr)}},
+ {n:"rust",say:"your sound, corroded",lo:"soft",hi:"sharp",f(x,a,w,sr){const R=lx(a,14000,1500),b=lx(w,.002,.08);let c=1,h=0;return lp(mix(x,i=>{c+=R/sr;if(c>=1){c%=1;h=Math.round(x[i]/b)*b}return h}),cl(R*ln(w,.4,2),200,15000),sr)}},
+ {n:"burn",say:"too much, warmly",lo:"dark",hi:"bright",f(x,a,w,sr){const d=lx(a,2,40),g=ln(a,.7,.4);return lp(mix(x,i=>Math.tanh(x[i]*d)*g),lx(w,900,9000),sr)}},
+ {n:"flicker",say:"a bad light bulb",lo:"slow",hi:"fast",f(x,a,w,sr){const n=Math.round(sr/lx(w,2,20)),r=dice(9),d=Math.min(1,ln(a,.3,1.4));let on=1,s=1;return mix(x,i=>{if(i%n===0)on=r()>.45?1:0;s+=(on-s)*.003*24000/sr;return x[i]*(1-(1-s)*d)})}},
+ {n:"crumble",say:"pieces land in the wrong places",lo:"big",hi:"tiny",f(x,a,w,sr){const n=Math.round(sr/lx(w,2.5,14)),r=dice(21),o=mix(x,i=>x[i]*(1-a)),B=[1,2,1,.5,1,2];for(let v=0;v<6;v++)for(let st=Math.round(v*n/6);st<x.length;st+=n){const p=st-(.45+r()*1.05)*sr;for(let i=0;i<n&&st+i<x.length;i++)o[st+i]+=at(x,p+i*B[v])*Math.sin(Math.PI*i/n)*a*1.2}return o}},
+ {n:"under",say:"heard through deep water",lo:"still",hi:"stormy",f(x,a,w,sr){const f0=lx(a,1800,160),q=lx(w,.05,3.5);let l=0,b=0;return mix(x,i=>{const f=2*Math.sin(Math.PI*cl(f0*(1.12+.57*Math.sin(i/sr*6.2832*q)),60,sr/7)/sr);l+=f*b;b+=f*(x[i]-l-.45*b);return l*1.3})}}];
+function phrase(sr){const o=new Float32Array(Math.round(sr*8)),N=[[0,196],[.55,293.66],[1.1,349.23],[1.9,440],[2.6,261.63],[3.4,392]];for(const[t,f]of N)for(let i=0,s=Math.round((t+.02)*sr);s+i<o.length;i++){const q=i/sr,e=Math.exp(-q*1.1)*Math.min(1,q*150);o[s+i]+=.2*e*(Math.sin(6.2832*f*q)+.45*Math.sin(6.2832*f*2.001*q)*Math.exp(-q*2)+.25*Math.sin(6.2832*f*3.003*q)*Math.exp(-q*4)+.5*Math.sin(3.1416*f*q))}return o}
+function cook(x,parts,sr){for(const p of parts)x=FX[p.e].f(x,p.a/9,p.w/9,sr);let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m>.95){const g=.95/m;for(let i=0;i<x.length;i++)x[i]*=g}return x}
+/* ---------- reading the sound ---------- */
+function trim(x){let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m<.002)return null;let a=0,b=x.length-1;while(Math.abs(x[a])<m*.015)a++;while(Math.abs(x[b])<m*.015)b--;a=Math.max(0,a-600);const y=x.slice(a,b+1200);for(let i=0;i<y.length;i++)y[i]/=m;return y}
+function loud(x,n){const o=new Float32Array(n),k=x.length/n;let top=1e-6;for(let i=0;i<n;i++){let s=0;const a=i*k|0,b=Math.max(a+1,(i+1)*k|0);for(let j=a;j<b;j++)s+=(x[j]||0)**2;o[i]=Math.sqrt(s/(b-a));top=Math.max(top,o[i])}return o.map(v=>Math.pow(v/top,.7))}
+function tips(x,n){const o=new Float32Array(n),k=x.length/n;for(let i=0;i<n;i++){let hi=0,lo=0;for(let j=i*k|0,b=(i+1)*k|0;j<b;j++){hi=Math.max(hi,x[j]);lo=Math.min(lo,x[j])}o[i]=i%2?hi:lo}return o}
+function smooth(a,r){const n=a.length;for(let q=0;q<2;q++){const s=new Float32Array(n+1);for(let i=0;i<n;i++)s[i+1]=s[i]+a[i];a=a.map((_,i)=>{const l=Math.max(0,i-r),h=Math.min(n,i+r+1);return(s[h]-s[l])/(h-l)})}return a}
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]]}}for(let L=2;L<=n;L<<=1){const a=-6.283185/L;for(let i=0;i<n;i+=L)for(let k=0;k<L/2;k++){const c=Math.cos(a*k),s=Math.sin(a*k),p=i+k,q=p+L/2,u=re[q]*c-im[q]*s,v=re[q]*s+im[q]*c;re[q]=re[p]-u;im[q]=im[p]-v;re[p]+=u;im[p]+=v}}}
+/* bands[b][column], low notes first, 0 to 1 */
+function span(x,sr){const r=band(x,40,60,sr,55,7000),p=r.map(b=>b.reduce((s,v)=>s+v,0)/b.length),m=Math.max(...p);let a=0,b=59;while(p[a]<m*.12)a++;while(p[b]<m*.12)b--;a=Math.max(0,a-3);b=Math.min(59,Math.max(b+4,a+18));const f=i=>55*Math.pow(7000/55,i/60);return[f(a),f(b)]}
+function notes(x,cols,B,sr){const[a,b]=span(x,sr);return band(x,cols,B,sr,a,b)}
+function band(x,cols,B,sr,F0,F1){const N=2048,out=Array.from({length:B},()=>new Float32Array(cols)),e=i=>F0*Math.pow(F1/F0,i/B)*N/sr;let top=1e-9;for(let c=0;c<cols;c++){const re=new Float32Array(N),im=new Float32Array(N),s=Math.round(c/cols*x.length-N/2);for(let i=0;i<N;i++)re[i]=(x[s+i]||0)*(.5-.5*Math.cos(6.283185*i/N));fft(re,im);
+  for(let b=0;b<B;b++){const lo=e(b),hi=e(b+1);let m=0;if(hi-lo<1.2){const p=(lo+hi)/2,j=p|0,f=p-j;m=Math.hypot(re[j],im[j])*(1-f)+Math.hypot(re[j+1],im[j+1])*f}else for(let j=Math.floor(lo);j<=hi;j++)m=Math.max(m,Math.hypot(re[j],im[j]));m*=Math.pow(e(b+.5)*sr/N/200,.45);out[b][c]=m;top=Math.max(top,m)}}
+  return out.map(r=>r.map(v=>Math.max(0,1+Math.log10(v/top+1e-9)/2.1)))}
+/* ---------- the looks. each draws on c, L long and H tall. d is detail, 0 to 1 ---------- */
+const LOOKS=[
+ {n:"grain",say:"lines part around the loud bits, like wood round a knot",f(c,x,L,H,d,sr){const N=2*Math.round(8+d*9),e=smooth(loud(x,L),7),t=tips(x,L);c.lineWidth=2.4;for(let j=0;j<N;j++){const u=(j+.5)/N*2-1,s=Math.sign(u),a=Math.abs(u);c.beginPath();for(let i=0;i<L;i+=2){const p=1/(1+2.1*e[i]),y=H/2+s*(Math.pow(a,p)*(H/2-6)+Math.sin(i*.011+a*5)*3*(1-a));i?c.lineTo(i,y):c.moveTo(i,y)}c.stroke()}
+   c.lineWidth=2;c.beginPath();for(let i=0;i<L;i+=3){const y=H/2+t[i]*H*.13*e[i];i?c.lineTo(i,y):c.moveTo(i,y)}c.stroke()}},
+ {n:"hills",say:"low notes in front, high notes far away",f(c,x,L,H,d,sr){const N=Math.round(12+d*16),C=Math.ceil(L/4),b=notes(x,C,N,sr);c.lineWidth=2.3;for(let j=N-1;j>=0;j--){const r=smooth(b[j],2),y0=H-6-(H-86)*j/(N-1);c.beginPath();c.moveTo(0,y0);for(let i=0;i<C;i++)c.lineTo(i*4,y0-Math.pow(r[i],1.5)*80);c.save();c.lineTo(L,y0+40);c.lineTo(0,y0+40);c.fillStyle="#fff";c.fill();c.restore();c.beginPath();for(let i=0;i<=C;i++){const y=y0-Math.pow(r[Math.min(i,C-1)],1.5)*80;i?c.lineTo(i*4,y):c.moveTo(0,y)}c.stroke()}}},
+ {n:"lake",say:"every note as a shore, and its reflection",dots:true,f(c,x,L,H,d,sr){const h=Math.round(H*.6),B=Math.round(h/2),C=Math.ceil(L/2),b=notes(x,C,B,sr),g=1.0+(1-d)*1.4;for(let i=0;i<C;i++)for(let j=0;j<B;j++){const v=Math.pow(b[j][i],g);if(v<.03)continue;const k=Math.round(255*(1-Math.min(1,v*1.4)));c.fillStyle=`rgb(${k},${k},${k})`;c.fillRect(i*2,h-2-j*2,2,2);const q=Math.round(255*(1-Math.min(1,v*.8)));if(j*1.3<H-h-6&&j%4<3){c.fillStyle=`rgb(${q},${q},${q})`;c.fillRect(i*2+Math.round(Math.sin(j*.5+i*.02)*j*.05),h+4+Math.round(j*1.3),2,2)}}c.fillStyle="#000";c.fillRect(0,h,L,2)}},
+ {n:"reeds",say:"one stem for each moment, taller when it is louder",f(c,x,L,H,d,sr){const s=Math.round(15-d*8),C=Math.floor(L/s),e=loud(x,C),b=notes(x,C,24,sr),y0=H*.68;c.lineCap="round";for(let i=0;i<C;i++){let hi=0,lo=0;for(let j=0;j<24;j++)j<11?lo+=b[j][i]:hi+=b[j][i];const br=hi/(hi+lo+.01),X=i*s+s/2,up=4+e[i]*(y0-22),lean=Math.sin(i*.21)*e[i]*9;c.lineWidth=2.2;c.beginPath();c.moveTo(X,y0);c.quadraticCurveTo(X,y0-up*.6,X+lean,y0-up);c.stroke();if(e[i]>.06){c.beginPath();c.ellipse(X+lean,y0-up,Math.max(2,s*.16+br*s*.34),3+e[i]*9,lean*.03,0,7);c.fill()}c.lineWidth=2;c.beginPath();c.moveTo(X,y0+7);c.lineTo(X,y0+7+Math.min(1,br*1.1+.25)*e[i]*(H-y0-9));c.stroke()}}},
+ {n:"diary",say:"the wave itself, written line after line like a letter",f(c,x,L,H,d,sr){const R=Math.round(4+d*6),h=H/R,step=3-d,n=Math.floor(L/step),t=tips(x,n*R);c.lineWidth=2;c.lineJoin="round";for(let r=0;r<R;r++){c.beginPath();for(let i=0;i<n;i++){const v=t[r*n+i],y=h*(r+.5)+Math.sign(v)*Math.pow(Math.abs(v),.75)*h*.62;i?c.lineTo(i*step,y):c.moveTo(0,y)}c.stroke()}}},
+ {n:"spiral",say:"wound up like a record, starting in the middle",round:true,f(c,x,L,H,d,sr){const T=5+Math.round(d*6),R=H/2-4,r0=16,g=(R-r0)/(T+.5),len=Math.PI*T*(R+r0),n=Math.round(len/2.6),t=tips(x,n),X=L/2,Y=H/2;let q=0;c.lineWidth=2;c.lineJoin="round";c.beginPath();for(let i=0;i<n;i++){const u=i/n,r=Math.sqrt(r0*r0+u*((R-g*.5)**2-r0*r0)),a=(r-r0)/g*2*Math.PI,v=t[i],z=r+Math.sign(v)*Math.pow(Math.abs(v),.75)*g*.55,px=X+Math.cos(a)*z,py=Y+Math.sin(a)*z;i?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}}];
+function fromCanvas(c,dots,bri){const w=c.width,h=c.height,p=c.getContext("2d").getImageData(0,0,w,h).data,g=new Float32Array(w*h),im=blank(h);
+  for(let i=0;i<w*h;i++){const a=p[i*4+3]/255;g[i]=(.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])*a+255*(1-a)+bri}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,on=g[i]<128,e=(g[i]-(on?0:255))/16;if(on)im.b[y*48+(x>>3)]|=128>>(x&7);
+    if(dots){if(x+1<w)g[i+1]+=e*7;if(y+1<h){if(x)g[i+w-1]+=e*3;g[i+w]+=e*5;if(x+1<w)g[i+w+1]+=e}}}
+  return im}
+function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";return[c,x]}
+function paint(done=0){const c=$("paper"),h=img.h;if(c.width!==h||c.height!==W){c.width=h;c.height=W}
+  const x=c.getContext("2d"),o=x.createImageData(h,W),p=new Uint32Array(o.data.buffer);
+  for(let y=0;y<h;y++){const back=y<done?0xffb9c4f2:0xfffcfdfc;for(let q=0;q<W;q++)p[(W-1-q)*h+y]=img.b[y*48+(q>>3)]&(128>>(q&7))?0xff1a1814:back}
+  x.putImageData(o,0,0)}
+
+function blank(h){return{h,b:new Uint8Array(48*h)}}
+function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";x.strokeStyle="#000";return[c,x]}
+function words(text,size){const[c,x]=cv(W,Math.round(size*1.2)+24);x.font=`700 ${size}px sans-serif`;x.textBaseline="middle";x.fillText(text,8,c.height/2);return fromCanvas(c,false,0)}
+let img,look=0,voice=null,AC,snd=trim(cook(phrase(SR),[{e:5,a:6,w:5},{e:4,a:5,w:5}],SR)),label="a little melody, until you add your own";
+function draw(k,L,H,det,title){const q=LOOKS[k],pad=q.round?0:20,[c,x]=cv(L,W);const top=(W-H-(title?38:0))/2|0;x.save();x.translate(pad,top);x.beginPath();x.rect(0,0,L-2*pad,H);x.clip();q.f(x,snd,L-2*pad,H,det,SR);x.restore();
+  if(title){x.font='700 27px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif';x.textBaseline="alphabetic";let s=26;while(x.measureText(title).width>L-32&&s>12)x.font=x.font.replace(/\d+px/,s--+"px");if(q.round){x.textAlign="center";x.fillText(title,L/2,W-10)}else x.fillText(title,pad,W-10)}return c}
+function refresh(){const q=LOOKS[look],t=$("title").value.trim(),H=t?334:372,L=q.round?W:+$("len").value,c=draw(look,L,H,$("det").value/10,t);
+  const[r,z]=cv(W,L);z.translate(W,0);z.rotate(Math.PI/2);z.drawImage(c,0,0);img=fromCanvas(r,!!q.dots,0);paint();$("len").disabled=!!q.round;if(!busy)say(`${(img.h/203).toFixed(1)} inches of paper`)}
+function thumbs(){document.querySelectorAll("#looks canvas").forEach((t,k)=>{const L=LOOKS[k].round?W:900,c=draw(k,L,372,.5,"");t.width=900;t.height=W;const x=t.getContext("2d");x.fillStyle="#fcfdfc";x.fillRect(0,0,900,W);x.drawImage(c,(900-L)/2,0)})}
+function take(y,name){const q=y&&trim(y);if(!q||q.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}stop();snd=q;label=name;$("which").textContent=`${label}, ${(q.length/SR).toFixed(1)} seconds`;refresh();thumbs();buttons()}
+/* ---------- talking to the printer ---------- */
+const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
+let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
+function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
+function buttons(){const on=!!out&&!busy;$("print").disabled=!on||!snd;$("hello").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+function onCredit(e){const b=bytes(e.target.value);
+  if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
+  else if(b[0]===2&&b.length>=3){const n=b[1]|b[2]<<8;if(n>=20)size=Math.min(n,200)}}
+function onReply(e){const b=[...bytes(e.target.value)];if(mail.length)mail.shift()(b);else inbox.push(b)}
+function reply(ms){if(inbox.length)return Promise.resolve(inbox.shift());return new Promise(r=>{const f=b=>{clearTimeout(t);r(b)},t=setTimeout(()=>{mail=mail.filter(m=>m!==f);r(null)},ms);mail.push(f)})}
+async function send(a){a=Uint8Array.from(a);let i=0;
+  while(i<a.length){
+    if(!out)throw Error("gone");
+    if(credits!==null&&credits<=0){let ok=false;await Promise.race([new Promise(r=>wake.push(()=>{ok=true;r()})),sleep(3000)]);if(!ok)credits=1;continue}
+    const part=a.slice(i,i+size);
+    try{out.properties.writeWithoutResponse?await out.writeValueWithoutResponse(part):await out.writeValueWithResponse(part)}
+    catch(err){if(size>20&&out){size=size>100?100:20;await sleep(60);continue}throw err}
+    i+=part.length;send.count+=part.length;
+    if(credits!==null)credits--;else await sleep(12)}}
+send.count=0;
+async function ask(cmd){inbox=[];await send(cmd);return reply(900)}
+async function connect(any){
+  if(!navigator.bluetooth){say("This browser can't use Bluetooth. Open this page in Chrome or Edge on your Windows laptop.",true);return}
+  try{
+    const o={optionalServices:[U("ff00")]};
+    if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
+    dev=await navigator.bluetooth.requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
+    dev.ongattserverdisconnected=()=>{out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)};
+    credits=null;size=100;
+    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=await s.getCharacteristics(),by=n=>cs.find(c=>c.uuid===U(n));
+    if(!by("ff02"))throw Error("no writer");
+    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c&&(c.properties.notify||c.properties.indicate)){c.oncharacteristicvaluechanged=f;await c.startNotifications()}}
+    out=by("ff02");await sleep(400);
+    const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
+    $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say("Connected. Try the tiny test print first.");
+  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If it wasn't listed, try Show every device.");
+    else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
+  busy=false;buttons()}
+async function print(im,show){
+  busy=true;buttons();
+  try{
+    const st=await ask([16,255,64]);
+    if(st&&st.length===1){const b=st[0];if(b&2)throw Error("The lid is open.");if(b&4)throw Error("It's out of paper.");if(b&0x50)throw Error("It's too hot. Give it a few minutes to cool down.");if(b&8)throw Error("The battery is too low. Plug it in for a while.")}
+    const total=im.b.length;inbox=[];
+    await send([16,255,16,0,+$("dark").value]);await reply(700);
+    await send(new Uint8Array(12));await send([16,255,241,3]);
+    await send([29,118,48,0,48,0,im.h&255,im.h>>8]);
+    const from=send.count,timer=setInterval(()=>{const f=Math.min(1,(send.count-from)/total);say(`Printing ${Math.round(f*100)}%. Keep this page in front.`);if(show)paint(f*im.h)},150);
+    try{await send(im.b)}finally{clearInterval(timer)}
+    if(show)paint(im.h);
+    await send([27,74,100]);inbox=[];await send([16,255,241,69]);say("Finishing…");
+    const ok=await reply(8000+im.h*10);await sleep(600);
+    say(ok?"Done. Tear it off gently.":"Everything was sent. If nothing came out, tell Claude exactly that.");
+  }catch(e){say(out?e.message:"The printer disconnected partway. Switch it off and on, then connect again.",true)}
+  if(show&&img)paint();busy=false;buttons()}
+
+/* ---------- your sound ---------- */
+function stop(){if(voice){const v=voice;voice=null;try{v.stop()}catch{}}$("play").textContent="Play it"}
+$("play").onclick=async()=>{if(voice)return stop();AC=AC||new AudioContext();await AC.resume();const b=AC.createBuffer(1,snd.length,SR);b.copyToChannel(snd.map(v=>v*.8),0);const v=AC.createBufferSource();v.buffer=b;v.connect(AC.destination);v.onended=()=>{if(voice===v)stop()};voice=v;v.start();$("play").textContent="Stop"};
+async function decode(blob){const b=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer()),n=Math.min(b.length,SR*300),y=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<n;i++)y[i]+=q[i]/b.numberOfChannels}return y}
+$("own").onchange=async e=>{const f=e.target.files[0];if(!f)return;say("Listening to it…");try{take(await decode(f),f.name.replace(/\.[^.]+$/,""))}catch{say("I can't open that kind of sound. Try a WAV or MP3.",true)}};
+let mr=null,clock=0;
+$("rec").onclick=async()=>{if(mr){mr.stop();return}stop();let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch{say("The browser didn't let me use the microphone. Allow it, or choose a file instead.",true);return}
+  const bits=[],t0=Date.now();mr=new MediaRecorder(st);mr.ondataavailable=e=>bits.push(e.data);
+  mr.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());const kind=mr.mimeType;mr=null;$("rec").className="main";$("rec").textContent="Record again";say("Listening to it…");try{take(await decode(new Blob(bits,{type:kind})),"your recording")}catch{say("That recording didn't work. Try once more.",true)}};
+  mr.start();$("rec").className="main on";const tell=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tell();clock=setInterval(tell,250)};
+/* ---------- controls ---------- */
+LOOKS.forEach((q,k)=>{const b=document.createElement("button"),n=document.createElement("b"),s=document.createElement("span");n.textContent=q.n;s.textContent=q.say;b.append(document.createElement("canvas"),n,s);b.setAttribute("aria-pressed",k===look);b.onclick=()=>{if(busy)return;look=k;document.querySelectorAll("#looks button").forEach((o,i)=>o.setAttribute("aria-pressed",i===k));refresh()};$("looks").append(b)});
+let later;const soon=()=>{clearTimeout(later);later=setTimeout(()=>{if(!busy)refresh()},120)};
+$("len").onchange=soon;$("det").oninput=soon;$("title").oninput=soon;
+$("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
+$("print").onclick=()=>{refresh();print(img,true)};$("hello").onclick=()=>print(words("hello, wave",48),false);
+$("save").onclick=()=>{refresh();const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
+  c.toBlob(async b=>{const f=new File([b],"wave-"+LOOKS[look].n+".png",{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();say("Saved. Print it from Zebra Press, under Picture, with soft dots off.")})};
+$("which").textContent=label;refresh();thumbs();buttons();
+</script></body></html>
