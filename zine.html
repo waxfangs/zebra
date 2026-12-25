@@ -67,13 +67,13 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <section><h2>1. Add sounds</h2>
 <div class="row"><button id="rec" class="main">Record</button><label class="file">Choose songs or loops<input type="file" id="own" multiple accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="hear">Hear the issue</button></div>
 <label class="soft"><input type="checkbox" id="split" checked style="width:24px;height:24px;accent-color:var(--ink)"> make a new piece at each breath or quiet moment</label></section>
-<section><h2>2. Surprise me</h2>
+<section><h2>2. Add words, if you like</h2>
+<label for="words" class="soft" style="display:block">Type or paste a poem or lyrics. Each new line gets its own spot.</label>
+<textarea id="words" rows="5" maxlength="3000"></textarea>
+<div class="row"><label>Words go <select id="side"><option value="bottom">below the sound</option><option value="top">above the sound</option><option value="both">both, taking turns</option></select></label><label>Letters <select id="face"><option value="plain">plain</option><option value="book">book</option><option value="type">typewriter</option></select></label></div></section>
+<section><h2>3. Change the look, if you like</h2>
 <div class="row"><button id="luck" class="main">Surprise me</button><label>led by <select id="force"><option value="chance">chance</option><option value="moon">the moon</option><option value="minute">this minute</option><option value="word">a word</option></select></label><label id="wordbox" hidden>the word <input type="text" id="word" maxlength="40" autocomplete="off"></label></div>
 <h3>Where two sounds meet, they</h3><div class="row" id="joins"></div></section>
-<section><h2>3. Add words, if you like</h2>
-<label for="words" class="soft" style="display:block">A poem or lyrics. Each line finds its own place along the paper.</label>
-<textarea id="words" rows="5" maxlength="3000"></textarea>
-<div class="row"><label>Along <select id="side"><option value="bottom">the bottom</option><option value="top">the top</option></select></label><label>Letters <select id="face"><option value="plain">plain</option><option value="book">book</option><option value="type">typewriter</option></select></label></div></section>
 <section><h2>4. Choose how it opens</h2>
 <div class="row" id="rolls"></div><div class="row" id="titlebox" hidden><label>Title for the cover <input type="text" id="title" maxlength="40" autocomplete="off"></label></div><p class="soft" id="rollsay"></p><div class="row"><button id="unroll">Unroll it</button></div></section>
 <section><h2>5. Print</h2>
@@ -199,7 +199,7 @@ function place(m,U){const{p,on}=m,a=p.alt;if(p.word)return shape(m,U);let y=a.in
   if(a.includes("bend"))y=y*(1-.3*on)+.36*on*Math.sin(m.v*6.2832+p.sd);
   if(a.includes("shatter"))y+=(hs((m.v*m.L/20|0)+p.sd)-.5)*.62*on;return y}
 /* the whole strip, left to right, black on white */
-function draw(){PAD=roll==="strip"?56:roll==="zigzag"?24+PANEL:160;let sum=0;for(const p of P)sum+=p.len;const twice=roll==="breath",zig=roll==="zigzag",most=zig?14*PANEL:(TALL-2*PAD)/(twice?2:1),even=v=>cl(2*Math.ceil(v/PANEL/2-.25),2,14),txt=zig?setPanels(even(sum)):setWords(most),inner=zig?Math.max(even(sum),txt?2*Math.ceil(txt.S.length/2):0):0,fit=zig?inner*PANEL/Math.max(1,sum):Math.min(most/Math.max(1,sum),Math.max(1,(txt?txt.need:0)/Math.max(1,sum))),T=Math.round(sum*fit)+2*PAD,[c,g]=cv(T,W),z0=ZONE[join],band=txt?txt.band:0,MID=W/2+(poem.side==="top"?band/2:-band/2),R=182-band/2;let x=PAD;made={h:T,at:[],fit,full:zig?inner===14:sum>most+1||!!txt&&txt.need>most-60,left:txt?txt.left:0,panels:zig?inner+2:0};
+function draw(){PAD=roll==="strip"?56:roll==="zigzag"?24+PANEL:160;let sum=0;for(const p of P)sum+=p.len;const twice=roll==="breath",zig=roll==="zigzag",most=zig?14*PANEL:(TALL-2*PAD)/(twice?2:1),even=v=>cl(2*Math.ceil(v/PANEL/2-.25),2,14),txt=zig?setPanels(even(sum)):setWords(most),inner=zig?Math.max(even(sum),txt?2*Math.ceil(txt.S.length/2):0):0,fit=zig?inner*PANEL/Math.max(1,sum):Math.min(most/Math.max(1,sum),Math.max(1,(txt?txt.need:0)/Math.max(1,sum))),T=Math.round(sum*fit)+2*PAD,[c,g]=cv(T,W),z0=ZONE[join],band=txt?txt.band:0,both=poem.side==="both",MID=both?W/2:W/2+(poem.side==="top"?band/2:-band/2),R=both?182-band:182-band/2;let x=PAD;made={h:T,at:[],fit,full:zig?inner===14:sum>most+1||!!txt&&txt.need>most-60,left:txt?txt.left:0,panels:zig?inner+2:0};
   for(const p of P){p.at=x;p.L=p.len*fit;made.at.push([x,p.L]);x+=p.L}
   const end=T-PAD,pinch=x=>sm((x-PAD+6)/150)*sm((end+6-x)/150),Y=(x,y)=>MID+Math.tanh(y*1.12)/.807*R*pinch(x),cols=[];
   for(let x=PAD,i=0;x<=end;x+=STEP){while(i<P.length-1&&x>=P[i].at+P[i].L)i++;const p=P[i],m=moment(p,x,p.L);let a=m,b=null,t=0,j=i,edge=0;
@@ -237,9 +237,11 @@ function fill_(g,t,w){const R=[];for(const q of t.split(" ")){const n=R.length?R
 function covers(c,L){const g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#000";const e=hear(P[0]).t,glyph=(x,y,w,h)=>{const n=Math.floor(w/9);for(let i=0;i<n;i++){const v=(i+.5)/n,q=Math.max(2,pick_(e,v)*h*sm(v*6)*sm((1-v)*6));g.fillRect(x-w/2+i*9,y-q,3,2*q)}},x=24+PANEL/2,t=poem.title.trim();
   if(t){let z=54,R;do{z-=2;g.font=FACES[poem.face].replace("#",z);R=wrap_(g,t,PANEL-60)}while(z>22&&(R.length*z*1.15>190||R.some(r=>g.measureText(r).width>PANEL-60)));g.textAlign="center";g.textBaseline="alphabetic";R.forEach((r,i)=>g.fillText(r,x,146-(R.length-1)*z*.575+i*z*1.15+z*.3,PANEL-50));glyph(x,296,170,34)}else glyph(x,W/2,250,120);glyph(L-24-PANEL/2,W/2,90,22);
   for(const q of[22,L-24])for(let y=0;y<W;y+=16)g.fillRect(q,y,2,8);for(let q=24+PANEL;q<L-30;q+=PANEL)for(const y of[0,W-14]){g.fillStyle="#fff";g.fillRect(q-5,y,10,14);g.fillStyle="#000";g.fillRect(q-1,y,2,12)}}
-function putWords(c,t,room,twice,L){if(roll==="zigzag"){const g=c.getContext("2d"),m=made.panels-2;g.setTransform(1,0,0,1,0,0);g.font=t.font;g.fillStyle="#000";g.textAlign="center";g.textBaseline="alphabetic";t.S.forEach((p,i)=>{const x=PAD+(Math.floor((i+.5)*m/t.S.length)+.5)*PANEL;p.l.forEach((w,k)=>g.fillText(w,x,(poem.side==="top"?6:W-t.band+8)+(k+.82)*t.size*1.22-t.size*.12,PANEL-24))});return}
+/* where line i sits: above, below, or taking turns */
+const wordTop=(i,t)=>poem.side==="top"||(poem.side==="both"&&i%2===0)?6:W-t.band+8;
+function putWords(c,t,room,twice,L){if(roll==="zigzag"){const g=c.getContext("2d"),m=made.panels-2;g.setTransform(1,0,0,1,0,0);g.font=t.font;g.fillStyle="#000";g.textAlign="center";g.textBaseline="alphabetic";t.S.forEach((p,i)=>{const x=PAD+(Math.floor((i+.5)*m/t.S.length)+.5)*PANEL;p.l.forEach((w,k)=>g.fillText(w,x,wordTop(i,t)+(k+.82)*t.size*1.22-t.size*.12,PANEL-24))});return}
   const g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.font=t.font;g.fillStyle="#000";g.textAlign="center";g.textBaseline="alphabetic";const gap=(room-t.S.reduce((a,s)=>a+s.w,0))/t.S.length;let x=gap/2;
-  for(const s of t.S){const m=x+s.w/2,at=roll==="strip"?[PAD+m]:roll==="journey"?[L-PAD-m]:[made.mid+m,made.mid-m];x+=s.w+gap;s.l.forEach((w,i)=>{const y=(poem.side==="top"?6:W-t.band+8)+(i+.82)*t.size*1.22-t.size*.12;for(const q of at)g.fillText(w,q,y)})}}
+  for(const[n,s]of t.S.entries()){const m=x+s.w/2,at=roll==="strip"?[PAD+m]:roll==="journey"?[L-PAD-m]:[made.mid+m,made.mid-m];x+=s.w+gap;s.l.forEach((w,i)=>{const y=wordTop(n,t)+(i+.82)*t.size*1.22-t.size*.12;for(const q of at)g.fillText(w,q,y)})}}
 /* solid black is the hardest thing for a small printer. keep every edge, and open up the insides */
 function gentle(im){const s=im.b,o=s.slice(),on=(x,y)=>s[y*48+(x>>3)]&(128>>(x&7));const cover=roll==="zigzag"?24+PANEL:2;for(let y=cover;y<im.h-2;y++)for(let i=0;i<48;i++){if(!s[y*48+i])continue;for(let x=Math.max(2,i*8);x<Math.min(W-2,i*8+8);x++)if((x+y*2)%4<2&&(x+y)%2===0||(x+2*y)%5===0)if(on(x,y)&&on(x-2,y)&&on(x+2,y)&&on(x,y-2)&&on(x,y+2)&&on(x-1,y-1)&&on(x+1,y+1)&&on(x+1,y-1)&&on(x-1,y+1))o[y*48+i]&=~(128>>(x&7))}for(let y=0;y<im.h;y++){let n=0;for(let i=0;i<48;i++){let v=o[y*48+i];while(v){n++;v&=v-1}}if(n<=190)continue;const f=[];for(let x=3;x<W-3;x++)if(on(x-3,y)&&on(x+3,y)&&on(x,y)&&o[y*48+(x>>3)]&(128>>(x&7))&&(x+y)%2===0)f.push(x);const cut=Math.min(f.length,n-190);for(let k=0;k<cut;k++){const x=f[k*f.length/cut|0];o[y*48+(x>>3)]&=~(128>>(x&7))}}
   im.b=o;return im}
