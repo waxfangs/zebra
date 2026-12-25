@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frame Press</title>
+<script>if(parent!==window)document.documentElement.className="in"</script>
+<style>
+:root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--table);color:var(--ink);font:17px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;min-height:100vh}
+h1{font-size:26px;margin:0;padding:18px clamp(16px,4vw,48px)}html.in h1{display:none}
+button,select,input[type=number]{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px}
+button,select{cursor:pointer}
+button:hover:not(:disabled){background:#ffffff70}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--ink);color:var(--paper);font-weight:600}button.main:hover:not(:disabled){background:#2c3538}
+#feed{background:var(--ink)}#view{display:block;width:100%;height:clamp(230px,42vh,440px);touch-action:pan-y;cursor:grab}
+#bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:16px clamp(16px,4vw,48px);border-bottom:1.5px solid var(--line)}
+#say{flex:1 1 280px}
+main{padding:22px clamp(16px,4vw,48px) 60px;max-width:1100px}h2{font-size:19px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:0 0 22px}label{display:flex;align-items:center;gap:10px}
+.soft{color:var(--soft)}
+#prints{display:flex;gap:10px;overflow-x:auto;padding:3px 3px 10px;margin:0 0 18px}#prints button{flex:0 0 190px;padding:0;overflow:hidden;text-align:left;border-color:transparent;background:var(--paper)}
+#prints img{display:block;width:100%;height:64px;object-fit:cover;object-position:left}#prints b,#prints span{display:block;padding:6px 12px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#prints span{font-size:15px;color:var(--soft);padding:0 12px 8px}
+#styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:26px}
+#styles button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;text-align:left;overflow:hidden;background:var(--paper);border-color:transparent;line-height:1.3}#styles canvas{display:block;width:100%;aspect-ratio:2;background:var(--ink)}
+#styles b{display:block;font-size:19px;padding:8px 14px 0}#styles span{display:block;color:var(--soft);font-size:15px;padding:0 14px 12px}
+#styles button[aria-pressed=true],#prints button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink)}input[type=color]{width:52px;height:44px;padding:4px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper)}#real{width:7em;background:var(--paper);padding:8px 12px}
+@media(max-width:600px){#styles{grid-template-columns:1fr 1fr}}
+[hidden]{display:none!important}
+</style></head><body>
+<h1>Frame Press</h1>
+<div id="feed"><canvas id="view" aria-label="Your frame. Drag to turn it."></canvas></div>
+<div id="bar"><button id="save" class="main">Save the frame</button><span id="say" role="status" aria-live="polite"></span></div>
+<main>
+<h2>Your sticker</h2><div id="prints"></div>
+<h2>Frame</h2><div id="styles"></div>
+<div class="row"><label>Border <select id="wide"><option value="6">thin</option><option value="9" selected>medium</option><option value="13">wide</option></select></label>
+<label id="edgebox" hidden>Round edge <select id="edge"><option value="plain">smooth</option><option value="wave" selected>waves</option><option value="facet">facets</option></select></label>
+<label>It will <select id="hold"><option value="hang">hang on a nail</option><option value="foot">stand on a small foot</option><option value="none">just be a frame</option></select></label></div>
+<div class="row"><label><input type="checkbox" id="two" checked> border in its own color</label><label>Border <input type="color" id="c1" value="#e4572e"></label><label id="c2box">Tray <input type="color" id="c2" value="#f2f0ea"></label></div>
+<h2>Fit</h2>
+<div class="row"><label>Pocket <select id="fit"><option value=".2">snug</option><option value=".45" selected>normal</option><option value=".9">loose</option></select></label>
+<label id="realbox">Cut sticker really measures <input type="number" id="real" inputmode="decimal" step=".5" min="20" max="900"> mm</label></div>
+<p class="soft" id="learn"></p>
+</main>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),dice=s=>()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff;
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+/* ---------- solids. a cell is a patch of floor plan with a bottom and a top height at each corner; shared corners make it watertight ---------- */
+const q4=v=>Math.round(v*1e4)/1e4;
+function plan(){const P=[],at=new Map();return{P,pt(x,y){x=q4(x);y=q4(y);const k=x+","+y;let i=at.get(k);if(i===undefined){i=P.length;P.push([x,y]);at.set(k,i)}return i}}}
+/* any flat outline into triangles */
+function ears(P,ids){const v=ids.slice(),T=[],X=(a,b,c)=>(P[b][0]-P[a][0])*(P[c][1]-P[a][1])-(P[b][1]-P[a][1])*(P[c][0]-P[a][0]);let i=0,miss=0;
+  while(v.length>3&&miss<=v.length){const n=v.length,a=v[(i+n-1)%n],b=v[i%n],c=v[(i+1)%n];let ok=X(a,b,c)>1e-7;
+    if(ok)for(const p of v)if(p!==a&&p!==b&&p!==c&&X(a,b,p)>=-1e-7&&X(b,c,p)>=-1e-7&&X(c,a,p)>=-1e-7){ok=false;break}
+    if(ok){T.push([a,b,c]);v.splice(i%n,1);i=i%n;miss=0}else{i=(i+1)%n;miss++}}
+  if(v.length===3)T.push(v);return T}
+function solid(P,cells){const out=[],E=new Map(),K=(a,b)=>a*1e5+b,Z=P.map(()=>new Set()),tri=(a,az,b,bz,c,cz)=>out.push(...P[a],az,...P[b],bz,...P[c],cz);
+  cells=cells.map(c=>{const o={v:[],lo:[],hi:[]};c.v.forEach((p,i)=>{if(p!==c.v[(i+1)%c.v.length]){o.v.push(p);o.lo.push(q4(c.lo[i]));o.hi.push(q4(c.hi[i]))}});return o}).filter(c=>c.v.length>2);
+  for(const c of cells)c.v.forEach((a,i)=>{const j=(i+1)%c.v.length;E.set(K(a,c.v[j]),[c.lo[i],c.hi[i],c.lo[j],c.hi[j]]);Z[a].add(c.lo[i]);Z[a].add(c.hi[i])});
+  const wall=(a,a0,a1,b,b0,b1)=>{if(a1<=a0&&b1<=b0)return;const A=[...Z[a]].filter(z=>z>=a0&&z<=a1).sort((p,q)=>p-q),B=[...Z[b]].filter(z=>z>=b0&&z<=b1).sort((p,q)=>p-q);let i=0,j=0;while(i<A.length-1||j<B.length-1)if(i>=A.length-1||(j<B.length-1&&B[j+1]<=A[i+1])){tri(a,A[i],b,B[j],b,B[j+1]);j++}else{tri(a,A[i],b,B[j],a,A[i+1]);i++}};
+  for(const c of cells){const lo={},hi={};c.v.forEach((p,i)=>{lo[p]=c.lo[i];hi[p]=c.hi[i]});for(const[a,b,d]of ears(P,c.v)){tri(a,hi[a],b,hi[b],d,hi[d]);tri(a,lo[a],d,lo[d],b,lo[b])}
+    c.v.forEach((a,i)=>{const b=c.v[(i+1)%c.v.length],[l,h,m,k]=E.get(K(a,b)),n=E.get(K(b,a));if(!n)return wall(a,l,h,b,m,k);wall(a,l,Math.min(h,n[2]),b,m,Math.min(k,n[0]));wall(a,Math.max(l,n[3]),h,b,Math.max(m,n[1]),k)})}
+  return new Float32Array(out)}
+/* ---------- the frame, in millimetres ---------- */
+const BASE=2.4,BED=244,ROLL=57,ROUND=56,DOT=8,EDGE=4.5;
+const sizeOf=(s,round)=>round?ROUND:s.art/DOT+2*EDGE;/* what the cut lines leave you with */
+function frame(s,o){const round=o.style==="round",style=round?o.edge:o.style,B=o.wide,g=o.fit,len=(o.real||sizeOf(s,round)*o.stretch),PL=round?ROUND+2*g+.3:len+2*g+len*.002,PW=round?PL:ROLL+2*g,r=PL/2,rnd=dice(s.seed||7);
+  const e=s.e,loud=u=>{if(u<0||u>1)return 0;const p=u*(e.length-1),i=p|0;return((e[i]||0)*(1-p+i)+(e[i+1]??e[i]??0)*(p-i))/99};
+  const pad=(EDGE+(s.round?0:2.5)),alongX=x=>loud((x-g-pad)/(len-2*pad)),amp=4+B*.6,H=style==="wave"?6:5.4;
+  /* where nails go, and where long frames are cut */
+  const lip=style==="plain"?B-1:B,w=Math.min(5,B-2.6),h1=1.1,peak=Math.min(lip-1.1,7.5),h2=peak-Math.min(w/2,peak-h1-2),hw=w/2+1.6,deep=style==="facet"?3.6:H-1.6;
+  const end=style==="plain"?B:style==="wave"?B+1.8:B+5,n=round?1:Math.ceil((PL+2*end)/BED),cuts=[];for(let k=1;k<n;k++)cuts.push(q4((PL+2*end)*k/n-end));
+  const nails=!o.hang?[]:round?[0]:n>1?[cuts[0]/2,(cuts[n-2]+PL)/2]:PL>150?[PL*.25,PL*.75]:[PL/2];
+  /* walk once around the pocket */
+  const S=[],add=(x,y,a,e,t={})=>S.push({x,y,nx:Math.cos(a),ny:Math.sin(a),e,...t});
+  if(round){const N=style==="facet"?26:style==="wave"?240:120,k=style==="facet"?1/Math.cos(Math.PI/20):1,top=Math.PI/2,da=hw/r;let A=Array.from({length:N},(_,i)=>top+i/N*2*Math.PI);if(nails.length){A=A.filter(a=>Math.min(a-top,top+2*Math.PI-a)>da*(style==="facet"?1.6:1.1));A.push(top,top+da,top+2*Math.PI-da);A.sort((a,b)=>a-b)}
+    for(const a of A){const d=a-top,near=Math.min(d,2*Math.PI-d);add(r+Math.cos(a)*r*k,r+Math.sin(a)*r*k,a,loud(1-d/2/Math.PI),{nail:nails.length&&near<=da+1e-6?0:undefined,mid:d===0,pin:nails.length&&near<da*2.2})}}
+  else{const step=style==="wave"?1:style==="facet"?10:1e9,sd=(L,must)=>{const m=Math.max(1,Math.round(L/step));let a=Array.from({length:m+1},(_,i)=>q4(L*i/m));if(style==="facet")a=a.filter(x=>x===0||x===q4(L)||must.every(y=>Math.abs(x-y)>4.5));for(const y of must)if(!a.some(x=>Math.abs(x-y)<1e-3))a.push(q4(y));return a.sort((p,q)=>p-q)};
+    const must=[...cuts,...nails.flatMap(x=>[x-hw,x,x+hw])],X=sd(PL,must),Y=sd(PW,[]),turn=style==="facet"?0:style==="wave"?5:7;
+    const corner=(x,y,a)=>{if(!turn)add(x,y,a+Math.PI/4,.3,{k:1.25});else for(let i=1;i<turn;i++)add(x,y,a+i/turn*Math.PI/2,0)};
+    const flat=o.foot,P_=Math.PI;
+    X.forEach((x,i)=>{if(turn||(i&&i<X.length-1))add(x,0,-P_/2,flat?0:alongX(x),{cut:cuts.includes(x),base:flat})});corner(PL,0,-P_/2);
+    Y.forEach((y,i)=>{if(turn||(i&&i<Y.length-1))add(PL,y,0,0)});corner(PL,PW,0);
+    X.slice().reverse().forEach((x,i)=>{if(turn||(i&&i<X.length-1)){const k=nails.findIndex(m=>Math.abs(x-m)<hw+1e-3);add(x,PW,P_/2,alongX(x),{cut:cuts.includes(x),nail:k<0?undefined:k,mid:nails.some(m=>Math.abs(x-m)<1e-3),pin:k>=0})}});corner(0,PW,P_/2);
+    Y.slice().reverse().forEach((y,i)=>{if(turn||(i&&i<Y.length-1))add(0,y,P_,0)});corner(0,0,P_)}
+  /* rows outward from the pocket, for each step of the walk */
+  S.forEach((p,i)=>{const k=p.k||1,z=i%2;
+    if(style==="plain"){p.off=[0,B-1,B];p.top=[H,H,H-1]}
+    else if(style==="wave")p.off=[0,B,B+.9+p.e*amp*.32,B+1.8+p.e*amp*(1-.6*Math.abs((i%4)/2-1))];
+    else{const j=rnd(),q=rnd();p.off=[0,p.pin?B:(B*(.74+j*.24))*k,(p.base?B+3:B+(z?1.6:4.2)+p.e*3.2+q*.9)*k];p.top=[4.4,p.pin?7:5.4+p.e*2.6+q*1.5,p.base?3.2:2.9+j*.7]}});
+  const step=[H,4.6,3.2],pieces=[];
+  for(let k=0;k<n;k++){const a=k?cuts[k-1]:-1e9,b=k<n-1?cuts[k]:1e9,{P,pt}=plan(),V=(p,j)=>pt(p.x+p.nx*p.off[j],p.y+p.ny*p.off[j]),M=S.length,ring=[],holes=[],within=p=>p.x>=a-1e-6&&p.x<=b+1e-6;
+    const zt=(p,j,row)=>p.top?p.top[j]:step[row];
+    for(let i=0;i<M;i++){const p=S[i],q=S[(i+1)%M];if(!within(p)||!within(q))continue;
+      for(let j=0;j<p.off.length-1;j++){if(!j&&p.nail!==undefined&&p.nail===q.nail)continue;const A=V(p,j+1),Bb=V(q,j+1),C=V(q,j),D=V(p,j),za=zt(p,j+1,j),zb=zt(q,j+1,j),zc=zt(q,j,j),zd=zt(p,j,j);
+        if(style==="facet"){if((i+j)%2)ring.push({v:[A,Bb,C],hi:[za,zb,zc]},{v:[A,C,D],hi:[za,zc,zd]});else ring.push({v:[A,Bb,D],hi:[za,zb,zd]},{v:[Bb,C,D],hi:[zb,zc,zd]})}
+        else ring.push({v:[A,Bb,C,D],hi:[za,zb,zc,zd]})}}
+    /* a nail hole: a pocket in the back with a peak that finds the middle */
+    nails.forEach((_,m)=>{let g_=S.filter(p=>p.nail===m);if(!g_.length||!within(g_[0]))return;if(round){const h=g_.findIndex(p=>p.mid);g_=[...g_.slice(h+1).filter(p=>p.x>r),...g_.slice(h,h+1),...g_.slice(h+1).filter(p=>p.x<r)]}
+      const c=g_.findIndex(p=>p.mid),t=g_[c],y0=t.y,hz=v=>style==="facet"?4.4+2.6*v/B:H,h=[[w/2,h1],[w/2,h2],[0,peak],[-w/2,h2],[-w/2,h1],[0,h1]].map(([dx,v])=>({i:pt(t.x+dx,y0+v),z:hz(v)})),[br,tr,tp,tl,bl,bm]=h;
+      const I=p=>({i:V(p,0),z:zt(p,0,0)}),O=p=>({i:V(p,1),z:zt(p,1,0)}),mk=l=>({v:l.map(q=>q.i),hi:l.map(q=>q.z)}),R=g_.slice(0,c+1),Lf=g_.slice(c);/* walking right to left along the top */
+      ring.push(mk([...R.map(O),tp,tr,br,bm,...R.slice().reverse().map(I)]),mk([...Lf.map(O),...Lf.slice().reverse().map(I),bm,bl,tl,tp]));holes.push(mk([bm,br,tr,tp,tl,bl]))});
+    /* the floor, with puzzle tongues where a long frame is cut */
+    const T=[PW*.28,PW*.72],tg=8,wa=4,wb=6.5,gp=.15,F=[],inn=S.filter(within);
+    inn.forEach((p,i)=>{F.push(V(p,0));if(k<n-1&&p.cut&&p.x===b&&p.ny<0)for(const y of T)F.push(pt(b,y-wa),pt(b+tg,y-wb),pt(b+tg,y+wb),pt(b,y+wa));if(k&&p.cut&&p.x===a&&p.ny>0)for(const y of[...T].reverse())F.push(pt(a,y+wa+gp),pt(a+tg+gp,y+wb+gp),pt(a+tg+gp,y-wb-gp),pt(a,y-wa-gp))});
+    const floor=F.filter((v,i)=>v!==F[(i+1)%F.length]),lvl=(c,lo,hi)=>({v:c.v,lo:c.v.map(()=>lo),hi:hi===undefined?c.hi:c.v.map(()=>hi)});
+    if(o.two)pieces.push([{n:"border",m:solid(P,[...ring.map(c=>lvl(c,BASE)),...holes.map(c=>lvl(c,deep))])},{n:"tray",m:solid(P,[lvl({v:floor},0,BASE),...ring.map(c=>lvl(c,0,BASE))])}]);
+    else pieces.push([{n:"frame",m:solid(P,[lvl({v:floor},0,BASE),...ring.map(c=>lvl(c,0)),...holes.map(c=>lvl(c,deep))])}])}
+  const bx=[1e9,1e9,0,-1e9,-1e9,0];for(const p of pieces)for(const q of p)for(let i=0;i<q.m.length;i+=3)for(let a=0;a<3;a++){bx[a]=Math.min(bx[a],q.m[i+a]);bx[a+3]=Math.max(bx[a+3],q.m[i+a])}
+  return{pieces,box:bx,PL,PW,round,len,g,foot:o.foot?foot(bx[5]):null,feet:PL>150?2:1}}
+/* the foot: a side view, pushed out sideways, so it prints lying down */
+function foot(thick){const a=.2,s=Math.sin(a),c=Math.cos(a),w=thick+.7,S0=[4,3+w*s],up=(p,d)=>[p[0]+s*d,p[1]+c*d],S1=[S0[0]+c*w,S0[1]-s*w],f=up(S0,6),t=up(S1,24),D=t[0]+20,{P,pt}=plan();
+  const v=[[0,0],[D,0],[D,3],[t[0]+3.5,t[1]],t,S1,S0,f,[f[0]-3,f[1]]].map(p=>pt(...p));return solid(P,[{v,lo:v.map(()=>0),hi:v.map(()=>36)}])}
+/* ---------- files ---------- */
+function stl(m){const n=m.length/9,b=new ArrayBuffer(84+n*50),d=new DataView(b);d.setUint32(80,n,true);for(let i=0;i<n;i++){const k=i*9,o=84+i*50,u=[0,1,2].map(a=>m[k+3+a]-m[k+a]),v=[0,1,2].map(a=>m[k+6+a]-m[k+a]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...N)||1;N.forEach((q,a)=>d.setFloat32(o+a*4,q/l,true));for(let a=0;a<9;a++)d.setFloat32(o+12+a*4,m[k+a],true)}return new Uint8Array(b)}
+function zip(files){const T=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?n>>>1^0xedb88320:n>>>1;return n>>>0}),crc=b=>{let c=~0;for(const v of b)c=T[(c^v)&255]^c>>>8;return~c>>>0},out=[],dir=[];let at=0;
+  for(const[name,b]of files){const nm=new TextEncoder().encode(name),head=(sig,x)=>{const d=new DataView(new ArrayBuffer(x?46:30));let p=0;const s=v=>{d.setUint16(p,v,true);p+=2},l=v=>{d.setUint32(p,v,true);p+=4};l(sig);if(x)s(20);s(20);s(2048);s(0);s(0);s(33);l(c);l(b.length);l(b.length);s(nm.length);s(0);if(x){s(0);s(0);s(0);l(0);l(at)}return new Uint8Array(d.buffer)},c=crc(b);dir.push(head(0x02014b50,true),nm);const h=head(0x04034b50);out.push(h,nm,b);at+=h.length+nm.length+b.length}
+  const size=dir.reduce((s,b)=>s+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,at,true);return new Blob([...out,...dir,e],{type:"application/zip"})}
+/* ---------- looking at it ---------- */
+let gl,prog,U={},turnX=-.5,turnY=.32;const lens=document.createElement("canvas");
+function begin(){gl=lens.getContext("webgl2",{antialias:true,alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});if(!gl)return;const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);gl.attachShader(prog,x)};prog=gl.createProgram();
+  sh(gl.VERTEX_SHADER,`#version 300 es
+in vec3 p;uniform vec3 mid,off;uniform vec4 fit;uniform vec2 turn,paper;out vec3 v;out vec2 uv;out float high;
+void main(){uv=vec2(p.x/paper.x,1.-p.y/paper.y);vec3 q=p+off-mid;float a=cos(turn.y),b=sin(turn.y),c=cos(turn.x),d=sin(turn.x);high=p.z;q=vec3(q.x,q.y*c-q.z*d,q.y*d+q.z*c);q=vec3(q.x*a+q.z*b,q.y,q.z*a-q.x*b);v=q;float w=1.-q.z*fit.z;gl_Position=vec4(q.x*fit.x,q.y*fit.y,-q.z*fit.w,w);}`);
+  sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec3 v;in vec2 uv;in float high;uniform vec3 tint;uniform float pic;uniform sampler2D tex;out vec4 o;
+void main(){vec3 n=normalize(cross(dFdx(v),dFdy(v)));float l=.42+.5*max(0.,dot(n,normalize(vec3(-.45,.65,.75))))+.16*max(0.,dot(n,normalize(vec3(.8,-.2,.5))));vec3 c=tint*(.6+.4*clamp(high/6.,0.,1.));if(pic>0.){if(pic>1.&&distance(uv,vec2(.5))>.5)discard;c=texture(tex,uv).rgb;l=1.;}o=vec4(c*l,1.);}`);
+  gl.linkProgram(prog);gl.useProgram(prog);for(const n of["mid","off","fit","turn","paper","tint","pic"])U[n]=gl.getUniformLocation(prog,n);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.enableVertexAttribArray(0);gl.bindAttribLocation(prog,0,"p");gl.linkProgram(prog);gl.useProgram(prog);for(const n of["mid","off","fit","turn","paper","tint","pic"])U[n]=gl.getUniformLocation(prog,n);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.enable(gl.DEPTH_TEST);
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension("EXT_texture_filter_anisotropic");if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,8)}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+/* the paper as it will be cut, with the picture in the middle */
+function paper(s,round){const L=round?ROUND:sizeOf(s),Wd=round?ROUND:ROLL,k=Math.min(8,4000/L),c=document.createElement("canvas");c.width=L*k;c.height=Wd*k;const x=c.getContext("2d");x.fillStyle="#fcfdfc";x.fillRect(0,0,c.width,c.height);if(s.im)x.drawImage(s.im,(L-s.art/DOT)/2*k,(Wd-48)/2*k,s.art/DOT*k,48*k);return c}
+function show(f,s,to,rx,ry){if(!gl)return;const w=to.width,h=to.height;if(lens.width!==w||lens.height!==h){lens.width=w;lens.height=h}gl.viewport(0,0,w,h);gl.clearColor(.078,.094,.102,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const N=f.pieces.length,gap=N>1?6:0,b=f.box,mid=[(b[0]+b[3]+gap*(N-1))/2,(b[1]+b[4])/2,3],size=Math.hypot(b[3]-b[0]+gap*N,b[4]-b[1]),persp=.35/size,a=Math.cos(ry),q=Math.sin(ry),c=Math.cos(rx),d=Math.sin(rx);let mx=0,my=0;
+  for(let i=0;i<8;i++){const x=(i&1?b[3]+gap*(N-1):b[0])-mid[0],y=(i&2?b[4]:b[1])-mid[1],z=(i&4?b[5]:0)-mid[2],Y=y*c-z*d,t=y*d+z*c,X=x*a+t*q,Q=1-(t*a-x*q)*persp;mx=Math.max(mx,Math.abs(X)/Q);my=Math.max(my,Math.abs(Y)/Q)}
+  const s_=Math.min(.9/mx,.88*h/w/my);gl.uniform3f(U.mid,...mid);gl.uniform4f(U.fit,s_,s_*w/h,persp,1/size);gl.uniform2f(U.turn,rx,ry);
+  const put=(m,tint,off,pic)=>{gl.bufferData(gl.ARRAY_BUFFER,m,gl.DYNAMIC_DRAW);gl.uniform3f(U.tint,...tint);gl.uniform3f(U.off,...off);gl.uniform1f(U.pic,pic);gl.drawArrays(gl.TRIANGLES,0,m.length/3)};gl.uniform2f(U.paper,1,1);
+  f.pieces.forEach((p,i)=>p.forEach(q=>put(q.m,rgb(q.n==="tray"?$("c2").value:$("c1").value),[i*gap,0,0],0)));
+  const c_=paper(s,f.round);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c_);gl.generateMipmap(gl.TEXTURE_2D);const L=f.round?ROUND:f.len,Wd=f.round?ROUND:ROLL,ox=(f.PL-L)/2,oy=(f.PW-Wd)/2;gl.uniform2f(U.paper,L,Wd);
+  put(new Float32Array([0,0,0,L,0,0,L,Wd,0,0,0,0,L,Wd,0,0,Wd,0]),[1,1,1],[ox+gap*(N-1)/2,oy,BASE+.15],f.round?2:1);
+  to.getContext("2d").drawImage(lens,0,0)}
+/* ---------- the prints it knows about ---------- */
+const STYLES=[["plain","a clean edge"],["wave","the border is your song's loudness"],["facet","cut like a stone, taller where it's loud"],["round","for the round looks"]],NAMES={plain:"plain",wave:"wave-edged",facet:"faceted",round:"round"};
+let list=[],cur=null,style="wave",made=null,learned=1;
+const example=()=>({id:"example",n:"an example",look:"print one in Waves",art:1600,marks:1,seed:7,e:Array.from({length:200},(_,i)=>Math.round(99*Math.abs(Math.sin(i*.09)*Math.sin(i*.031+.4)*(.6+.4*Math.sin(i*.9))))),pic:""});
+const opts=(st=style)=>({style:st,edge:$("edge").value,wide:+$("wide").value,fit:+$("fit").value,hang:$("hold").value==="hang",foot:$("hold").value==="foot",two:$("two").checked,stretch:learned,real:st!=="round"&&cur.real||0});
+function can(st){return st!=="round"||cur.round}
+const mm=v=>v.toFixed(v%1>.05&&v%1<.95?1:0);
+function tell(t){const f=made,b=f.box,n=f.pieces.length,round=f.round,cut=round?`a ${ROUND} mm circle`:`${ROLL} × ${mm(sizeOf(cur))} mm`,lines=round?cur.marks===2:cur.marks===1;
+  $("say").textContent=t||`${lines?"Cut your sticker on the dashed line":"This print has no "+(round?"circle to cut along":"cut lines")+", so trim it"}: ${cut}. The frame is ${Math.round(b[3]-b[0])} × ${Math.round(b[4]-b[1])} mm${n>1?`, in ${n} pieces that lock like a puzzle`:", one piece"}.`}
+/* a shorter stand-in for the little pictures */
+function mini(s){if(s.round||s.art<=1000)return s;if(s.mini&&s.mini.had===s.im)return s.mini;let im=null;if(s.im){im=document.createElement("canvas");im.width=900;im.height=384;im.getContext("2d").drawImage(s.im,0,0)}return s.mini={...s,art:900,e:s.e.slice(0,Math.ceil(s.e.length*900/s.art)),im,mini:null,real:0,had:s.im}}
+function build(){if(!can(style))style="wave";made=frame(cur,opts());$("edgebox").hidden=style!=="round";$("realbox").hidden=style==="round";$("c2box").hidden=!$("two").checked;$("real").placeholder=mm(sizeOf(cur)*learned);$("real").value=cur.real||"";
+  $("learn").textContent=learned!==1?`Your printer runs ${Math.abs((learned-1)*100).toFixed(1)}% ${learned>1?"long":"short"}, and every frame allows for that.`:"Optional: measure one sticker after cutting it on the lines, and every later frame will allow for how your printer really feeds.";
+  $("save").textContent=made.pieces.length*made.pieces[0].length+(made.foot?1:0)>1?"Save the files":"Save the frame";tell();look();
+  document.querySelectorAll("#styles button").forEach((b,i)=>{const st=STYLES[i][0];b.disabled=!can(st);b.setAttribute("aria-pressed",st===style);const c=b.firstChild;const m=can(st)?mini(cur):{...cur,art:384,im:null,round:true};show(frame(m,{...opts(st),real:0}),m,c,-.42,.3)});
+  write("frame-set",{style,edge:$("edge").value,wide:$("wide").value,fit:$("fit").value,hold:$("hold").value,two:$("two").checked,c1:$("c1").value,c2:$("c2").value,learned})}
+function look(){const c=$("view"),k=Math.min(2,devicePixelRatio||1),w=Math.round(c.clientWidth*k),h=Math.round(c.clientHeight*k);if(!w||!made)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h}show(made,cur,c,turnX,turnY)}
+async function pick(s){cur=s;if(s.pic&&!s.im){const i=new Image();i.src=s.pic;try{await i.decode();s.im=i}catch{}if(cur!==s)return}[...$("prints").children].forEach((b,i)=>b.setAttribute("aria-pressed",list[i]===s));build()}
+window.arrive=()=>{let shelf=null;try{shelf=parent.shelf}catch{}list=shelf||read("frame-shelf",[]);if(!list.length)list=[example()];const P=$("prints");P.textContent="";
+  for(const s of list){const b=document.createElement("button"),i=document.createElement("img"),n=document.createElement("b"),t=document.createElement("span");i.alt="";if(s.pic)i.src=s.pic;else i.hidden=true;n.textContent=s.n;t.textContent=s.id==="example"?s.look:`${s.look}, ${s.printed?"printed":"not printed yet"}`;b.append(i,n,t);b.onclick=()=>pick(s);P.append(b)}
+  const s=list.find(s=>s.printed)||list[0];if(s.round&&s.marks===2)style="round";else if(style==="round"&&s.marks!==2)style="wave";pick(s)};
+/* the printer stays connected while you are here */
+let keep=null;window.adopt=h=>{keep=h};window.holding=()=>keep;window.leave=()=>{keep=null};
+STYLES.forEach(([st,t])=>{const b=document.createElement("button"),c=document.createElement("canvas"),n=document.createElement("b"),s=document.createElement("span");c.width=480;c.height=240;n.textContent=NAMES[st];s.textContent=t;b.append(c,n,s);b.onclick=()=>{style=st;build()};$("styles").append(b)});
+for(const i of["wide","edge","hold","two","fit"])$(i).onchange=build;let later;for(const i of["c1","c2"])$(i).oninput=()=>{clearTimeout(later);later=setTimeout(build,120)};
+$("real").onchange=()=>{const v=parseFloat($("real").value),want=sizeOf(cur);if(!(v>=20&&v<=900)){delete cur.real;return build()}cur.real=v;const k=v/want;if(cur.marks===1&&cur.printed&&Math.abs(k-1)<.04)learned=Math.round(k*1e4)/1e4;write("frame-shelf",list.map(({im,mini,...s})=>s));build()};
+{const c=$("view");let from=null;c.onpointerdown=e=>{from=[e.clientX,e.clientY,turnX,turnY];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!from)return;turnY=from[3]+(e.clientX-from[0])*.008;if(e.pointerType==="mouse")turnX=cl(from[2]+(e.clientY-from[1])*.008,-1.5,1.5);requestAnimationFrame(look)};c.onpointerup=c.onpointercancel=()=>from=null}
+addEventListener("resize",look);
+function files(){const nm=(cur.n.replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-+|-+$/g,"").slice(0,30)||"wave")+"-"+NAMES[style],N=made.pieces.length,F=[];made.pieces.forEach((p,i)=>p.forEach(q=>F.push([`${nm}${N>1?`-piece-${i+1}-of-${N}`:""}${q.n==="frame"?"":"-"+q.n}.stl`,stl(q.m)])));if(made.foot)F.push([`foot${made.feet>1?"-print-two":""}.stl`,stl(made.foot)]);return[nm,F]}
+$("save").onclick=()=>{const[nm,F]=files(),a=document.createElement("a"),one=F.length===1;a.href=URL.createObjectURL(one?new Blob([F[0][1]],{type:"model/stl"}):zip(F));a.download=one?F[0][0]:nm+"-frame.zip";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+  tell(`Saved${one?"":" as a zip"}. ${$("two").checked?`In Bambu Studio, add the border and tray ${made.pieces.length>1?"of a piece ":""}together, say Yes to one object with several parts, then give each its color. `:""}No supports needed.`)};
+{const s=read("frame-set",null);if(s){style=s.style||style;learned=s.learned||1;for(const i of["edge","wide","fit","hold","c1","c2"])if(s[i])$(i).value=s[i];$("two").checked=s.two!==false}}
+begin();arrive();
+</script></body></html>

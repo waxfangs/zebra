@@ -61,6 +61,7 @@ input[type=range]{accent-color:var(--ink);width:180px;height:32px}
 <div class="row"><label>Draw <select id="zoom"><option value="0">the whole song</option><option value="30">30 seconds</option><option value="8">8 seconds</option><option value="2">2 seconds</option><option value="0.25">a blink</option></select></label>
 <label id="wherebox" hidden>from <input type="range" id="where" min="0" max="100" value="30" aria-label="where in the song"></label>
 <label><input type="checkbox" id="night"> white on black</label><label id="mixbox" hidden><input type="checkbox" id="mix"> a different look for every song</label></div>
+<div class="row"><label><input type="checkbox" id="cut" checked> cut lines, so it fits a frame</label><label id="cutbox" hidden>Cut it <select id="cutas"><option value="2">round</option><option value="1">square</option></select></label></div>
 <div class="row"><label>Caption <input id="title" maxlength="40" placeholder="leave empty for none" autocomplete="off"></label></div>
 <p class="soft">Recordings stay on this device. Nothing is uploaded.</p>
 </main>
@@ -159,18 +160,35 @@ const set_=()=>({pen:+$("pen").value,night:$("night").checked,zoom:$("zoom").val
 function bit(x,o=set_()){const z=+o.zoom,n=Math.round(z*SR);if(!z||n>=x.length)return x;const a=Math.round((x.length-n)*o.where/100),y=x.slice(a,a+n);let m=.001;for(const v of y)m=Math.max(m,Math.abs(v));return y.map(v=>v/m)}
 let zoomed=null,zoomKey="";function part(){const k=$("zoom").value+"/"+$("where").value;if(!zoomed||zoomed.of!==snd||zoomKey!==k){zoomed={of:snd,x:bit(snd)};zoomKey=k}return zoomed.x}
 function draw(k,L,H,det,title,o){const src=o?bit(snd,o):part();o=o||set_();const P=o.pen;const q=LOOKS[k],pad=q.round?0:20,[c,x]=cv(L,W);const top=(W-H-(title?38:0))/2|0;x.save();x.translate(pad,top);x.beginPath();x.rect(0,0,L-2*pad,H);x.clip();Object.defineProperty(x,"lineWidth",{configurable:true,get(){return lw.get.call(this)},set(v){lw.set.call(this,Math.max(1.5,v*P))}});q.f(x,src,L-2*pad,H,det,SR);delete x.lineWidth;x.restore();
-  if(title){x.font='700 27px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif';x.textBaseline="alphabetic";let s=26;while(x.measureText(title).width>L-32&&s>12)x.font=x.font.replace(/\d+px/,s--+"px");if(q.round){x.textAlign="center";x.fillText(title,L/2,W-10)}else x.fillText(title,pad,W-10)}if(o.night){x.globalCompositeOperation="difference";x.fillStyle="#fff";x.fillRect(0,0,L,W)}return c}
+  if(title){x.font='700 27px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif';x.textBaseline="alphabetic";let s=26;while(x.measureText(title).width>(q.round&&cutFor(k)===2?232:L-32)&&s>12)x.font=x.font.replace(/\d+px/,s--+"px");if(q.round){x.textAlign="center";x.fillText(title,L/2,W-10)}else x.fillText(title,pad,W-10)}if(o.night){x.globalCompositeOperation="difference";x.fillStyle="#fff";x.fillRect(0,0,L,W)}return c}
 /* the pile of songs: name, caption, and the sound kept small */
 let songs=[],now=-1;const MOST=12,TALL=5900,shrink=x=>Int16Array.from(x,v=>v*32000),grow_=x=>Float32Array.from(x,v=>v/32000);
 function one(t,k=look){const q=LOOKS[k],H=t?334:372,L=q.round?W:+$("len").value,c=draw(k,L,H,$("det").value/10,t);
-  const[r,z]=cv(W,L);z.translate(W,0);z.rotate(Math.PI/2);z.drawImage(c,0,0);return fromCanvas(r,!!q.dots,0)}
+  const[r,z]=cv(W,L);z.translate(W,0);z.rotate(Math.PI/2);z.drawImage(c,0,0);return edged(fromCanvas(r,!!q.dots,0),cutFor(k),k,t)}
+/* room around the picture, and a dashed line to cut on, so the sticker is exactly the size the Frames tab expects.
+   square: 4.5 mm at each end, the same as the sides of the roll. round: a 56 mm circle */
+const cutFor=k=>!$("cut").checked?0:LOOKS[k].round?+$("cutas").value:1;
+function edged(im,m,k,t){let o=im;if(m){const M=m===1?39:32;o=blank(im.h+2*M);o.b.set(im.b,M*48);const dot=(x,y)=>{o.b[y*48+(x>>3)]|=128>>(x&7)};
+    if(m===1)for(const y of[0,1,2,o.h-3,o.h-2,o.h-1])for(let i=0;i<48;i+=2)o.b[y*48+i]=255;
+    else for(let y=0;y<o.h;y++)for(let x=0;x<W;x++){const u=x-191.5,v=y-(o.h-1)/2,r=Math.hypot(u,v);if(r>=221.5&&r<224&&Math.floor((Math.atan2(v,u)+7)*28)%2)dot(x,y)}}
+  o.cut=m;o.art=im;o.k=k;o.t=t;return o}
+const gapOf=(a,b)=>a.cut===1&&b.cut===1?-3:a.cut||b.cut?12:24;
+
 function refresh(){const all=songs.length>1&&$("every").checked;let left=0;
-  if(all){const was=snd,A=[];let h=0;for(const[i,s]of songs.entries()){snd=grow_(s.x);const m=one(s.t,$("mix").checked?(look+i)%LOOKS.length:look);if(h+m.h+24>TALL){left=songs.length-A.length;break}A.push(m);h+=m.h+24}snd=was;
-    img=blank(h);let y=0;for(const m of A){img.b.set(m.b,y*48);y+=m.h;for(let i=0;i<48;i+=2)for(let k=11;k<13;k++)img.b[(y+k)*48+i]=255;y+=24}}
-  else img=one($("title").value.trim());
+  if(all){const was=snd,A=[];let h=0;for(const[i,s]of songs.entries()){snd=grow_(s.x);const m=one(s.t,$("mix").checked?(look+i)%LOOKS.length:look);const g=A.length?gapOf(A[A.length-1],m):0;if(h+g+m.h+24>TALL){left=songs.length-A.length;break}A.push(m);h+=g+m.h}h+=A[A.length-1].cut?0:24;snd=was;made=A;
+    img=blank(h);let y=0;A.forEach((m,q)=>{if(q)y+=gapOf(A[q-1],m);img.b.set(m.b,y*48);y+=m.h;const next=A[q+1];if(m.cut||(next&&next.cut))return;for(let i=0;i<48;i+=2)for(let k=11;k<13;k++)img.b[(y+k)*48+i]=255})}
+  else made=[img=one($("title").value.trim())];$("cutbox").hidden=!$("cut").checked||!made.some(m=>LOOKS[m.k].round);
   paint();$("len").disabled=!!LOOKS[look].round&&!(all&&$("mix").checked);$("mixbox").hidden=!all;$("wherebox").hidden=$("zoom").value==="0";if(!busy)say((all?`${songs.length-left} songs, `:"")+`${(img.h/203).toFixed(1)} inches of paper`+(left?`. The last ${left} didn't fit. Choose shorter paper, or print them after.`:""))}
 function pile(){const S=$("songs");S.textContent="";$("pile").hidden=songs.length<2;songs.forEach((s,i)=>{const b=document.createElement("button"),w=document.createElement("span"),c=document.createElement("canvas");w.textContent=s.t||s.n;s.shape=s.shape||loud(grow_(s.x),120);tiny(c,s.shape,i===now?"#fcfdfc":"#14181a");b.append(w,c);b.setAttribute("aria-pressed",i===now);b.onclick=()=>choose(i);S.append(b)})}
 function choose(i){stop();now=i;const s=songs[i];snd=grow_(s.x);$("title").value=s.t;$("which").textContent=`${s.n}, ${(snd.length/SR).toFixed(0)} seconds`;pile();refresh();thumbs();buttons()}
+let made=[];
+/* tell the Frames tab what was printed: how long it is, how loud it is along the way, and the picture */
+function shelve(printed){let S=[];try{S=parent.shelf||JSON.parse(localStorage.getItem("frame-shelf"))||[]}catch{}S=S.map(({im,mini,...s})=>s);
+  const all=made.length>1,now_=made.map((m,i)=>{const x=bit(all?grow_(songs[i].x):snd),n=Math.min(700,Math.max(200,Math.round(m.art.h/8))),e=[...smooth(loud(x,n),1)].map(v=>Math.round(Math.min(1,v)*99)),c=document.createElement("canvas"),h=m.art.h;c.width=h;c.height=W;const g=c.getContext("2d"),o=g.createImageData(h,W),p=new Uint32Array(o.data.buffer);for(let y=0;y<h;y++)for(let q=0;q<W;q++)p[(W-1-q)*h+y]=m.art.b[y*48+(q>>3)]&(128>>(q&7))?0xff1a1814:0xfffcfdfc;g.putImageData(o,0,0);
+    let seed=h;for(const b of m.art.b)seed=(seed*31+b)&0x7fffffff;return{id:seed+"/"+m.cut,n:m.t||(all?songs[i].n:songs[now]?songs[now].n:label),look:LOOKS[m.k].n,round:!!LOOKS[m.k].round,art:h,marks:m.cut,seed,e,pic:c.toDataURL(),printed}});
+  const had=new Set(S.filter(s=>s.printed).map(s=>s.id)),fresh=now_.filter(s=>printed||!had.has(s.id)),ids=new Set(fresh.map(s=>s.id));
+  S=[...fresh,...S.filter(s=>s.printed&&!ids.has(s.id))].slice(0,14);try{parent.shelf=S}catch{}
+  for(let n=S.length;n>0;n--)try{localStorage.setItem("frame-shelf",JSON.stringify(S.slice(0,n)));break}catch{}}
 let round_=0;async function thumbs(){const me=++round_;for(const[k,t]of[...document.querySelectorAll("#looks canvas")].entries()){await sleep(0);if(me!==round_||busy)return;const L=LOOKS[k].round?W:900,c=draw(k,L,372,$("det").value/10,"");t.width=900;t.height=W;const x=t.getContext("2d");x.fillStyle=$("night").checked?"#000":"#fcfdfc";x.fillRect(0,0,900,W);x.drawImage(c,(900-L)/2,0)}}
 function tiny(c,x,ink){const n=120;c.width=n*3;c.height=78;const g=c.getContext("2d"),e=loud(x,n);g.fillStyle=ink;e.forEach((v,i)=>{const h=Math.max(2,v*72);g.fillRect(i*3,39-h/2,2,h)})}
 function take(y,name){const q=y&&trim(y);if(!q||q.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}stop();snd=q;label=name;$("which").textContent=`${label}, ${(q.length/SR).toFixed(1)} seconds`;$("load").hidden=true;refresh();thumbs();buttons()}
@@ -200,7 +218,7 @@ async function ask(cmd){inbox=[];await send(cmd);return reply(900)}
 let keep=null;
 /* one printer shared by every tab of the app */
 window.holding=()=>out&&!busy?{dev,c:credits,s:size}:null;window.isBusy=()=>busy;
-window.leave=()=>{try{stop()}catch{}out=null;$("who").textContent="no printer yet";buttons()};
+window.leave=()=>{try{stop();shelve(false)}catch{}out=null;$("who").textContent="no printer yet";buttons()};
 window.adopt=h=>{keep=h;return connect(false,h.dev)};
 async function connect(any,given){
   if(!(navigator.bluetooth||BT)){say($("save")?"This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.":"This device can't talk to the printer. Use your Android phone or a laptop for that part.",true);return}
@@ -220,7 +238,7 @@ async function connect(any,given){
     else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
   busy=false;buttons()}
 async function print(im,show){
-  busy=true;buttons();
+  busy=true;buttons();let sent=false;
   try{
     const st=await ask([16,255,64]);
     if(st&&st.length===1){const b=st[0];if(b&2)throw Error("The lid is open.");if(b&4)throw Error("It's out of paper.");if(b&0x50)throw Error("It's too hot. Give it a few minutes to cool down.");if(b&8)throw Error("The battery is too low. Plug it in for a while.")}
@@ -232,10 +250,10 @@ async function print(im,show){
     try{await send(im.b)}finally{clearInterval(timer)}
     if(show)paint(im.h);
     await send([27,74,100]);inbox=[];await send([16,255,241,69]);say("Finishing…");
-    const ok=await reply(8000+im.h*10);await sleep(600);
+    sent=true;const ok=await reply(8000+im.h*10);await sleep(600);
     say(ok?"Done. Tear it off gently.":"Everything was sent. If nothing came out, tell Claude exactly that.");
   }catch(e){say(out?e.message:"The printer disconnected partway. Switch it off and on, then connect again.",true)}
-  if(show&&img)paint();busy=false;buttons()}
+  if(show&&img)paint();busy=false;buttons();return sent}
 
 /* ---------- your sound ---------- */
 function stop(){if(voice){const v=voice;voice=null;try{v.stop()}catch{}}$("play").textContent="Play it"}
@@ -269,7 +287,7 @@ $("rec").onclick=async()=>{if(mr){mr.stop();return}stop();let st;try{st=await na
 /* ---------- controls ---------- */
 LOOKS.forEach((q,k)=>{const b=document.createElement("button"),n=document.createElement("b"),s=document.createElement("span");n.textContent=q.n;s.textContent=q.say;b.append(document.createElement("canvas"),n,s);b.setAttribute("aria-pressed",k===look);b.onclick=()=>{if(busy)return;look=k;document.querySelectorAll("#looks button").forEach((o,i)=>o.setAttribute("aria-pressed",i===k));refresh()};$("looks").append(b)});
 let later;const soon=()=>{clearTimeout(later);later=setTimeout(()=>{if(!busy)refresh()},120)};
-$("len").onchange=soon;const both=()=>{clearTimeout(later);later=setTimeout(()=>{if(!busy){refresh();thumbs()}},180)};for(const i of["pen","zoom","night"])$(i).onchange=both;for(const i of["det","where"])$(i).oninput=both;$("mix").onchange=refresh;
+$("len").onchange=soon;const both=()=>{clearTimeout(later);later=setTimeout(()=>{if(!busy){refresh();thumbs()}},180)};for(const i of["pen","zoom","night"])$(i).onchange=both;for(const i of["det","where"])$(i).oninput=both;$("mix").onchange=refresh;$("cut").onchange=$("cutas").onchange=refresh;
 /* twelve random versions of this sound, to choose from */
 let dealt=0;$("deal").onclick=async()=>{if(busy||opening)return;const me=++dealt,R=n=>Math.floor(Math.random()*n),Wl=$("wall");Wl.textContent="";Wl.hidden=false;$("shut").hidden=false;$("deal").textContent="Deal again";
   const deck=LOOKS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,12);
@@ -279,8 +297,8 @@ let dealt=0;$("deal").onclick=async()=>{if(busy||opening)return;const me=++dealt
 $("shut").onclick=()=>{dealt++;$("wall").hidden=true;$("shut").hidden=true;$("deal").textContent="Deal me twelve"};
 $("luck").onclick=()=>{if(busy||opening)return;const R=n=>Math.floor(Math.random()*n);$("det").value=R(11);$("pen").selectedIndex=R(3);$("zoom").selectedIndex=R(3)?0:R(5);$("where").value=R(101);let k;do k=R(LOOKS.length);while(k===look);document.querySelectorAll("#looks button")[k].click();thumbs()};$("title").oninput=()=>{if(songs[now]){songs[now].t=$("title").value.trim();pile()}soon()};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
-$("print").onclick=()=>{refresh();print(img,true)};$("hello").onclick=()=>print(words("hello, wave",48),false);
-$("save").onclick=()=>{refresh();const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
+$("print").onclick=async()=>{refresh();if(await print(img,true))try{shelve(true);say($("say").textContent+" The Frames tab has a frame ready for it.")}catch{}};$("hello").onclick=()=>print(words("hello, wave",48),false);
+$("save").onclick=()=>{refresh();try{shelve(true)}catch{}const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
   c.toBlob(async b=>{const f=new File([b],"wave-"+LOOKS[look].n+".png",{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();say("Saved. Print it from Zebra Press, under Picture, with soft dots off.")})};
 $("which").textContent=label;refresh();thumbs();buttons();
 </script></body></html>

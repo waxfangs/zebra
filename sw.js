@@ -1,5 +1,5 @@
 // always the newest version when online, the saved one when not
-const BOX="zebra-4",ALL=["./","index.html","strips.html","spells.html","waves.html","app.webmanifest","icon-192.png","icon-512.png","icon-180.png"];
+const BOX="zebra-5",ALL=["./","index.html","strips.html","spells.html","waves.html","frames.html","app.webmanifest","icon-192.png","icon-512.png","icon-180.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(BOX).then(c=>c.addAll(ALL)))});
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;
