@@ -161,6 +161,14 @@ function bit(x,o=set_()){const z=+o.zoom,n=Math.round(z*SR);if(!z||n>=x.length)r
 let zoomed=null,zoomKey="";function part(){const k=$("zoom").value+"/"+$("where").value;if(!zoomed||zoomed.of!==snd||zoomKey!==k){zoomed={of:snd,x:bit(snd)};zoomKey=k}return zoomed.x}
 function draw(k,L,H,det,title,o){const src=o?bit(snd,o):part();o=o||set_();const P=o.pen;const q=LOOKS[k],pad=q.round?0:20,[c,x]=cv(L,W);const top=(W-H-(title?38:0))/2|0;x.save();x.translate(pad,top);x.beginPath();x.rect(0,0,L-2*pad,H);x.clip();Object.defineProperty(x,"lineWidth",{configurable:true,get(){return lw.get.call(this)},set(v){lw.set.call(this,Math.max(1.5,v*P))}});q.f(x,src,L-2*pad,H,det,SR);delete x.lineWidth;x.restore();
   if(title){x.font='700 27px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif';x.textBaseline="alphabetic";let s=26;while(x.measureText(title).width>(q.round&&cutFor(k)===2?232:L-32)&&s>12)x.font=x.font.replace(/\d+px/,s--+"px");if(q.round){x.textAlign="center";x.fillText(title,L/2,W-10)}else x.fillText(title,pad,W-10)}if(o.night){x.globalCompositeOperation="difference";x.fillStyle="#fff";x.fillRect(0,0,L,W)}return c}
+/* what the Wall tab borrows: the same looks, drawn at any size and in any two colors */
+let wallOf=null,wallKey="";
+window.wall={looks:LOOKS.map(q=>({n:q.n,round:!!q.round})),
+  now:()=>({look,det:$("det").value/10,pen:+$("pen").value,night:$("night").checked,song:now,title:$("title").value.trim(),name:songs[now]?songs[now].n:label,songs:songs.map(s=>s.t||s.n)}),
+  draw(x,q){const o=set_(),key=[q.song,o.zoom,o.where].join();if(!wallOf||wallOf.of!==(songs[q.song]||snd)||wallKey!==key){const s=songs[q.song];wallOf={of:s||snd,x:bit(s?grow_(s.x):snd,o)};wallKey=key}
+    const P=Object.getPrototypeOf(x),hue=v=>v==="#fff"?q.paper:v==="#000"?q.ink:v;for(const n of["fillStyle","strokeStyle"]){const d=Object.getOwnPropertyDescriptor(P,n);Object.defineProperty(x,n,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,hue(v))}})}
+    const d=Object.getOwnPropertyDescriptor(P,"lineWidth");Object.defineProperty(x,"lineWidth",{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,Math.max(1,v*q.pen))}});
+    x.fillStyle="#000";x.strokeStyle="#000";x.lineJoin="round";try{LOOKS[q.k].f(x,wallOf.x,q.L,q.H,q.det,SR)}finally{delete x.fillStyle;delete x.strokeStyle;delete x.lineWidth}}};
 /* the pile of songs: name, caption, and the sound kept small */
 let songs=[],now=-1;const MOST=12,TALL=5900,shrink=x=>Int16Array.from(x,v=>v*32000),grow_=x=>Float32Array.from(x,v=>v/32000);
 function one(t,k=look){const q=LOOKS[k],H=t?334:372,L=q.round?W:+$("len").value,c=draw(k,L,H,$("det").value/10,t);
