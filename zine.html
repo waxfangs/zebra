@@ -189,13 +189,13 @@ const pick_=(a,v)=>{const p=cl(v,0,1)*(COLS-1),j=Math.min(COLS-2,p|0),f=p-j;retu
 /* one moment of one piece */
 function moment(p,x,L){const f=hear(p),v=(x-p.at)/L,near=1-sm((Math.max(-v,v-1))*3);let turn=pick_(f.turn,v)*L;if(v<0)turn+=v*L*.012;if(v>1)turn+=(v-1)*L*.012;
   return{p,v,L,g:.4+.6*p.g,e:pick_(f.e,v)*near,t:pick_(f.t,v)*near,turn,on:sm(v*5)*sm((1-v)*5)}}
-function shape(m,U){const{p,e,t,turn}=m,s=p.sd;switch(p.form){
+function shape(m,U){const{p,e,t,turn}=m,s=p.sd;if(p.word){const o=sm(m.v*m.L/80)*sm((1-m.v)*m.L/80);return(U<0?-1:1)*(o*(.56+.1*e)+Math.abs(U)*(.34-.08*o+.16*t))+.03*Math.sin(turn*2+U*3+s)}switch(p.form){
   case"swell":return U*(.016+m.g*(.74*e+.2*t));
   case"braid":return(.05+m.g*.84*e)*Math.sin((U+1)*Math.PI+turn+s)+.09*Math.sin(turn*.6+s);
   case"opening":{const h=.6*e*m.g,q=Math.abs(U),w=.12+.8*Math.max(h,m.g*sm(m.v*3)*sm((1-m.v)*3));return(U<0?-1:1)*(h+Math.max(.24,w-h)*q)}
   case"ridge":return U*(.3+.56*m.g)+(.3*e+.12*t)*Math.sin(turn*3.4+U*5+s)*Math.exp(-U*U*2);
   default:return(.25+.65*m.g)*Math.sin(U*1.5+1.35*e*Math.sin(turn*1.3+U*2+s))}}
-function place(m,U){const{p,on}=m,a=p.alt;let y=a.includes("mirror")?shape(m,Math.abs(U))*(U<0?-1:1):shape(m,U);
+function place(m,U){const{p,on}=m,a=p.alt;if(p.word)return shape(m,U);let y=a.includes("mirror")?shape(m,Math.abs(U))*(U<0?-1:1):shape(m,U);
   if(a.includes("bend"))y=y*(1-.3*on)+.36*on*Math.sin(m.v*6.2832+p.sd);
   if(a.includes("shatter"))y+=(hs((m.v*m.L/20|0)+p.sd)-.5)*.62*on;return y}
 /* the whole strip, left to right, black on white */
@@ -214,10 +214,10 @@ function draw(){PAD=roll==="strip"?56:roll==="zigzag"?24+PANEL:160;let sum=0;for
       const py=Y(k.x,y);if(first||gap)g.moveTo(k.x,py);else g.lineTo(k.x,py);first=false;
       if(++run>=8){g.lineWidth=Math.max(1.5,k.wt/10*(n%5?.72:1.45));g.stroke();g.beginPath();g.moveTo(k.x,py);run=0}}
     g.stroke()}
-  for(const p of P){if(p.alt.includes("echo"))for(let n=0;n<14;n++){const U=n/13*2-1,a=.1+.2*hs(n+p.sd),b=.7+.2*hs(n*2+p.sd);g.beginPath();let f=true;for(let v=a;v<b;v+=STEP/p.L){const x=p.at+v*p.L,m=moment(p,x,p.L),y=Y(x,place(m,U)*.7+(hs(p.sd)>.5?.34:-.34));f?g.moveTo(x,y):g.lineTo(x,y);f=false}g.lineWidth=1.5;g.stroke()}
+  for(const p of P){if(p.word)continue;if(p.alt.includes("echo"))for(let n=0;n<14;n++){const U=n/13*2-1,a=.1+.2*hs(n+p.sd),b=.7+.2*hs(n*2+p.sd);g.beginPath();let f=true;for(let v=a;v<b;v+=STEP/p.L){const x=p.at+v*p.L,m=moment(p,x,p.L),y=Y(x,place(m,U)*.7+(hs(p.sd)>.5?.34:-.34));f?g.moveTo(x,y):g.lineTo(x,y);f=false}g.lineWidth=1.5;g.stroke()}
     if(p.alt.includes("bars")){const f=hear(p);for(let q=20;q<p.L-20;q+=9){const v=q/p.L,h=Math.pow(pick_(f.t,v),1.2)*(.5+.5*p.g)*150*R/182*sm(v*6)*sm((1-v)*6)*pinch(p.at+q);if(h<5)continue;const x=p.at+q;g.fillStyle="#fff";g.fillRect(x-4.5,MID-h-4,9,2*h+8);g.fillStyle="#000";g.fillRect(x-2,MID-h,4,2*h)}}}
   /* a journey is read from right to left. a breath starts in the middle, with the same sound backward on the left */
-  let F=c,L=T;if(roll!=="strip"&&!zig){const mid=twice?T-PAD:0;L=twice?2*mid:T;const[d,q]=cv(L,W);if(twice)q.drawImage(c,PAD,0,mid,W,mid,0,mid,W);q.translate(twice?mid:L,0);q.scale(-1,1);q.drawImage(c,twice?PAD:0,0,twice?mid:T,W,0,0,twice?mid:T,W);F=d;made.mid=mid;made.at=made.at.map(([x,l])=>twice?[mid+x-PAD,l]:[T-x-l,l])}made.h=L;if(txt)putWords(F,txt,T-2*PAD,twice,L);if(zig)covers(F,L);
+  let F=c,L=T;if(roll!=="strip"&&!zig){const mid=twice?T-PAD:0;L=twice?2*mid:T;const[d,q]=cv(L,W);if(twice)q.drawImage(c,PAD,0,mid,W,mid,0,mid,W);q.translate(twice?mid:L,0);q.scale(-1,1);q.drawImage(c,twice?PAD:0,0,twice?mid:T,W,0,0,twice?mid:T,W);F=d;made.mid=mid;made.at=made.at.map(([x,l])=>twice?[mid+x-PAD,l]:[T-x-l,l])}made.h=L;P.forEach((p,i)=>{if(!p.word)return;const[x,l]=made.at[i],z=F.getContext("2d"),s=Math.min((l-130*Math.min(1,fit))/p.word.w,212*R/182/p.word.h);if(s<=0)return;for(const X of twice?[x,2*made.mid-x-l]:[x]){z.save();z.setTransform(1,0,0,1,0,0);z.translate(X+l/2-p.word.w*s/2,MID-p.word.h*s/2);z.scale(s,s);z.strokeStyle="#000";z.lineCap=z.lineJoin="round";for(const q of p.word.paths){z.beginPath();let up=true;for(let k=0;k<q.p.length;k+=2){if(q.p[k]!==q.p[k]){up=true;continue}up?z.moveTo(q.p[k],q.p[k+1]):z.lineTo(q.p[k],q.p[k+1]);up=false}z.lineWidth=Math.max(q.w,1.1/s);z.stroke()}z.restore()}});if(txt)putWords(F,txt,T-2*PAD,twice,L);if(zig)covers(F,L);
   const[r,o]=cv(W,L);o.translate(W,0);o.rotate(Math.PI/2);o.drawImage(F,0,0);return gentle(fromCanvas(r,false,0))}
 /* the words. every line keeps its own reading direction, and the lines follow the sound along the paper */
 const FACES={plain:'600 #px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif',book:'600 #px Georgia,"Noto Serif",serif',type:'700 #px "Courier New",Courier,monospace'},ruler=document.createElement("canvas").getContext("2d");
@@ -247,7 +247,7 @@ function gentle(im){const s=im.b,o=s.slice(),on=(x,y)=>s[y*48+(x>>3)]&(128>>(x&7
 let queued=0;function soon(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;if(!busy)show()})}
 function show(){img=draw();paint();keys()}
 function keys(){const K=$("keys"),s=$("paper").getBoundingClientRect().height/W;K.style.width=made.h*s+"px";K.style.flexDirection=roll==="journey"?"row-reverse":"row";K.style.paddingLeft=(roll==="breath"?made.mid:roll==="strip"||roll==="zigzag"?PAD:0)*s+"px";K.style.paddingRight=roll==="journey"?PAD*s+"px":0;while(K.children.length>P.length)K.lastChild.remove();P.forEach((p,i)=>{let b=K.children[i];if(!b){b=el("button");b.onclick=()=>choose(sel===[...K.children].indexOf(b)?-1:[...K.children].indexOf(b));K.append(b)}b.textContent=`${i+1} ${p.name}${p.lock?", locked":""}`;b.style.width=Math.max(20,p.L*s-3)+"px";b.setAttribute("aria-pressed",i===sel)})}
-function panel(){const p=P[sel];$("piece").hidden=!p;if(!p)return;$("pname").textContent=`${sel+1}. ${p.name}`;for(const b of $("forms").children)b.setAttribute("aria-pressed",b.value===p.form);for(const b of $("alts").children)b.setAttribute("aria-pressed",p.alt.includes(b.value));$("len").value=p.len;$("wt").value=p.wt;$("lock").setAttribute("aria-pressed",p.lock);$("lock").textContent=p.lock?"Locked":"Lock";$("up").disabled=sel===0;$("dn").disabled=sel===P.length-1}
+function panel(){const p=P[sel];$("piece").hidden=!p;if(!p)return;for(const i of["forms","alts"])$(i).hidden=$(i).previousElementSibling.hidden=!!p.word;$("len").max=p.word?Math.max(1100,p.word.w+150):1100;$("pname").textContent=`${sel+1}. ${p.name}`;for(const b of $("forms").children)b.setAttribute("aria-pressed",b.value===p.form);for(const b of $("alts").children)b.setAttribute("aria-pressed",p.alt.includes(b.value));$("len").value=p.len;$("wt").value=p.wt;$("lock").setAttribute("aria-pressed",p.lock);$("lock").textContent=p.lock?"Locked":"Lock";$("up").disabled=sel===0;$("dn").disabled=sel===P.length-1}
 function marks(){for(const b of $("joins").children)b.setAttribute("aria-pressed",b.value===join);for(const b of $("rolls").children)b.setAttribute("aria-pressed",b.value===roll);$("rollsay").textContent=ROLLS[roll][1];$("unroll").hidden=roll==="strip";$("unroll").textContent=roll==="zigzag"?"Fold it open":"Unroll it";$("titlebox").hidden=roll!=="zigzag";$("undo").disabled=!past.length;buttons()}
 function choose(i){sel=i;panel();keys();if(i>=0){const F=$("feed"),b=$("keys").children[i];F.scrollTo({left:b.offsetLeft-(F.clientWidth-b.offsetWidth)/2,behavior:calm()?"auto":"smooth"});document.documentElement.style.setProperty("--top",(getComputedStyle($("top")).position==="sticky"?$("top").offsetHeight:0)+"px");$("piece").scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"})}}
 const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,inches=()=>`${(made.h/203).toFixed(0)} inches of paper`;
@@ -261,7 +261,7 @@ function change(f,t){if(busy)return;stop();mark();f();after(t)}
 $("undo").onclick=()=>{if(busy||!past.length)return;stop();const o=past.pop();P=o.P;join=o.join;roll=o.roll||"strip";setPoem(o.poem);example=o.example;sel=Math.min(sel,P.length-1);after("Undone.")};
 /* ---------- surprise ---------- */
 const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-function dress(p,r,last,ink){const F=Object.keys(FORMS).filter(f=>f!==last);p.form=F[r()*F.length|0];p.alt=Object.keys(ALTS).filter(()=>r()<.17).slice(0,3);p.sd=r()*90;p.len=360+(r()*46|0)*10;p.wt=ink?ink+(r()*8|0):20+(r()*20|0);return p}
+function dress(p,r,last,ink){const own=p.word&&Math.round(p.word.w+150);const F=Object.keys(FORMS).filter(f=>f!==last);p.form=F[r()*F.length|0];p.alt=Object.keys(ALTS).filter(()=>r()<.17).slice(0,3);p.sd=r()*90;p.len=360+(r()*46|0)*10;p.wt=ink?ink+(r()*8|0):20+(r()*20|0);if(own){p.len=own;p.alt=p.alt.filter(a=>a==="worn")}return p}
 $("force").onchange=()=>{$("wordbox").hidden=$("force").value!=="word";if($("force").value==="word")$("word").focus()};
 $("word").onkeydown=e=>{if(e.key==="Enter")$("luck").click()};
 $("luck").onclick=()=>{if(busy)return;const k=$("force").value,d=new Date();let r=Math.random,ink=0,t="";
@@ -279,6 +279,8 @@ function cutUp(x,most,voice){const F=SR/50,n=Math.floor(x.length/F),e=new Float3
 function pieces(x,name,most,voice){const cut=$("split").checked?cutUp(x,most,voice):[x];return cut.map((y,i)=>{let m=.001;for(const v of y)m=Math.max(m,Math.abs(v));return{id:nextId++,name:cut.length>1?`${name}, ${i+1}`:name,x:Int16Array.from(y,v=>v/m*32000),g:Math.pow(m,.7),lock:false}})}
 function bring(N,t){change(()=>{if(example){P=[];example=false;sel=-1}for(const p of N){dress(p,Math.random,P.length?P[P.length-1].form:"");p.alt=p.alt.slice(0,1);P.push(p)}},t);home()}
 const home=()=>{const F=$("feed"),m=F.scrollWidth-F.clientWidth;F.scrollLeft=roll==="journey"?m:roll==="breath"?m/2:0};
+/* words from the Words tab. they sit in the middle, and the lines open around them */
+window.receive=async o=>{await awake;if(busy||opening)return"The zine is busy. Try again in a moment.";if(roomFor()<1)return"Your zine is full. Take a piece out there first.";bring([{id:nextId++,name:o.name,x:o.x,g:.8,lock:false,word:o.word}],"Your words are in. Scroll along to find them.");return""};
 const roomFor=()=>MOST-(example?0:P.length);
 async function decode(blob){const b=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer()),n=Math.min(b.length,SR*300),y=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<n;i++)y[i]+=q[i]/b.numberOfChannels}return y}
 let opening=false;
