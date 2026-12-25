@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Words</title>
+<script>if(parent!==window)document.documentElement.className="in"</script>
+<style>
+:root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e;--side:clamp(16px,4vw,48px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--table);color:var(--ink);font:17px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px var(--side)}
+h1{font-size:26px;margin:0;font-weight:700;margin-right:auto}
+#who{margin-right:auto;color:var(--soft)}
+button,select{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;cursor:pointer;min-height:44px}
+button:hover:not(:disabled){background:#ffffff70}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--ink);color:var(--paper);font-weight:600}
+button.main:hover:not(:disabled){background:#2c3538}
+button[aria-pressed=true],button[aria-pressed=true]:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+#top{position:sticky;top:0;z-index:2;background:var(--table);border-bottom:1.5px solid var(--line)}
+#feed{background:var(--ink);overflow-x:auto;overflow-y:hidden}
+#slot{padding:14px var(--side) 8px;width:max-content;min-width:100%}
+#paper{display:block;background:var(--paper);height:200px;width:auto;cursor:pointer}
+#keys{display:flex;padding-top:6px}
+#keys button{min-width:0;padding:0 8px;color:#a9b4b1;border:0;border-top:4px solid #566063;border-radius:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;margin-right:3px;flex:none}
+#keys button:hover{background:#ffffff18}
+#keys button[aria-pressed=true],#keys button[aria-pressed=true]:hover:not(:disabled){color:var(--paper);background:none;border-color:#ff8d84;font-weight:600}
+#bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px var(--side)}
+#say{flex:1 1 300px;min-width:0;min-height:1.4em;line-height:1.3}#say.bad{color:#8c1610;font-weight:600}
+main{padding:20px var(--side) 70px;max-width:900px}
+h2{font-size:20px;margin:0 0 10px}h3{font-size:17px;margin:0 0 8px;font-weight:600}
+section{margin:0 0 30px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.soft{color:var(--soft);margin:0 0 12px}
+label{display:flex;align-items:center;gap:10px}
+input[type=text]{font:inherit;padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);width:11em;max-width:100%}
+textarea{display:block;font:inherit;width:100%;max-width:620px;padding:10px 12px;margin:0 0 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);resize:vertical}textarea:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+input[type=range]{accent-color:var(--ink);width:190px;height:44px}
+.file{border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.file:hover{background:#ffffff70}.file:focus-within{outline:3px solid var(--go);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+#rec.on{background:var(--go);border-color:var(--go)}
+#piece{background:#e3e8e6;border-radius:8px;padding:16px;margin:0 0 30px;scroll-margin-top:calc(var(--top,0px) + 12px)}
+#piece .row:last-child{margin:0}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+#shelf div{background:var(--paper);border-radius:6px;padding:10px}#shelf img{display:block;width:100%;height:60px;object-fit:cover;object-position:left}
+#shelf .row{margin:8px 0 0}
+dialog{border:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:var(--ink);color:var(--paper)}
+dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-color:var(--paper)}dialog button:hover{background:#ffffff28}
+#roll{display:block;width:100%;max-width:760px;margin:0 auto;aspect-ratio:380/330;touch-action:pan-y;cursor:grab;background:#d3cab8}#sctl{padding:16px var(--side) 4px}#sctl input{accent-color:var(--paper)}
+#page{display:block;width:calc(100% - 2*var(--side));max-width:900px;margin:0 auto 40px;background:var(--paper)}
+@media(max-width:600px){#paper{height:168px}}
+@media(max-height:520px){#paper{height:110px}#top{position:static}}
+[hidden]{display:none!important}html.in h1.name{display:none}
+.lead{margin:0;padding:6px clamp(16px,4vw,48px) 14px;color:var(--ink)}
+.pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
+select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
+</style></head><body>
+<header><h1 class="name">Words</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
+<p class="lead">Type something, add a sound, and the letters are drawn out of it.</p>
+<div id="top"><div id="feed"><div id="slot"><canvas id="paper" role="img" aria-label="Your words, drawn from your sound" style="cursor:default"></canvas></div></div>
+<div id="bar"><span id="say" role="status" aria-live="polite"></span></div></div>
+<main>
+<section><h2>1. Your words</h2><label for="text" class="soft">Press enter to start another line. Up to four lines.</label>
+<textarea id="text" rows="2" maxlength="160" autocapitalize="characters"></textarea></section>
+<section><h2>2. Your sound</h2>
+<div class="row"><button id="rec" class="main">Record</button><label class="pickfile">Choose a song or loop<input type="file" id="own" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="play">Hear it</button></div>
+<p class="soft" id="which"></p></section>
+<section><h2>3. How they meet</h2>
+<div class="row"><button id="luck" class="main">Surprise me</button><button id="back" disabled>Undo</button></div>
+<div class="row"><label>Letter thickness <input type="range" id="fat" min="30" max="150" step="5"></label><label>How much the sound swells them <input type="range" id="swell" min="0" max="100" step="5"></label></div>
+<div class="row"><label>Weave <input type="range" id="weave" min="0" max="100" step="5"></label><label>Lines in each letter <input type="range" id="many" min="7" max="31" step="2"></label></div>
+<div class="row"><label>Line thickness <select id="pen"><option value="1.4">fine</option><option value="1.7">medium</option><option value="2.4">bold</option></select></label><label>Space between letters <input type="range" id="gap" min="0" max="100" step="5"></label></div>
+<div class="row"><label><input type="checkbox" id="night" style="width:24px;height:24px;accent-color:var(--ink)"> white on black</label></div></section>
+<section><h2>4. Print or save</h2>
+<div class="row"><button id="print" class="main">Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="big">Save a big one, for signs</button></div>
+<label class="soft"><input type="checkbox" id="rests" checked style="width:24px;height:24px;accent-color:var(--ink);flex:none"> print in short sections, with rests to keep the printer cool</label>
+<p class="soft">Everything stays on this device. Nothing is uploaded.</p></section>
+</main>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t)),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),sm=t=>{t=cl(t,0,1);return t*t*(3-2*t)},hs=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)},el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
+function phrase(sr){const o=new Float32Array(Math.round(sr*8)),N=[[0,196],[.55,293.66],[1.1,349.23],[1.9,440],[2.6,261.63],[3.4,392]];for(const[t,f]of N)for(let i=0,s=Math.round((t+.02)*sr);s+i<o.length;i++){const q=i/sr,e=Math.exp(-q*1.1)*Math.min(1,q*150);o[s+i]+=.2*e*(Math.sin(6.2832*f*q)+.45*Math.sin(6.2832*f*2.001*q)*Math.exp(-q*2)+.25*Math.sin(6.2832*f*3.003*q)*Math.exp(-q*4)+.5*Math.sin(3.1416*f*q))}return o}
+function trim(x){let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m<.002)return null;let a=0,b=x.length-1;while(Math.abs(x[a])<m*.015)a++;while(Math.abs(x[b])<m*.015)b--;a=Math.max(0,a-600);const y=x.slice(a,b+1200);for(let i=0;i<y.length;i++)y[i]/=m;return y}
+function smooth(a,r){const n=a.length;for(let q=0;q<2;q++){const s=new Float32Array(n+1);for(let i=0;i<n;i++)s[i+1]=s[i]+a[i];a=a.map((_,i)=>{const l=Math.max(0,i-r),h=Math.min(n,i+r+1);return(s[h]-s[l])/(h-l)})}return a}
+function fromCanvas(c,dots,bri){const w=c.width,h=c.height,p=c.getContext("2d").getImageData(0,0,w,h).data,g=new Float32Array(w*h),im=blank(h);
+  for(let i=0;i<w*h;i++){const a=p[i*4+3]/255;g[i]=(.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])*a+255*(1-a)+bri}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,on=g[i]<128,e=(g[i]-(on?0:255))/16;if(on)im.b[y*48+(x>>3)]|=128>>(x&7);
+    if(dots){if(x+1<w)g[i+1]+=e*7;if(y+1<h){if(x)g[i+w-1]+=e*3;g[i+w]+=e*5;if(x+1<w)g[i+w+1]+=e}}}
+  return im}
+function paint(done=0){const c=$("paper"),h=img.h;if(c.width!==h||c.height!==W){c.width=h;c.height=W}
+  const x=c.getContext("2d"),o=x.createImageData(h,W),p=new Uint32Array(o.data.buffer);
+  for(let y=0;y<h;y++){const back=y<done?0xffb9c4f2:0xfffcfdfc;for(let q=0;q<W;q++)p[(W-1-q)*h+y]=img.b[y*48+(q>>3)]&(128>>(q&7))?0xff1a1814:back}
+  x.putImageData(o,0,0)}
+function blank(h){return{h,b:new Uint8Array(48*h)}}
+function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";x.strokeStyle="#000";return[c,x]}
+/* ---------- talking to the printer ---------- */
+const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
+const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{}})(),hear_=(t,n,f)=>{if(t.addEventListener)t.addEventListener(n,f);else t["on"+n]=f};
+let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
+function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
+let tried=false;const ready=async()=>{if(!out&&!busy)await connect(false);return !!out&&!busy};
+function buttons(){$("all").hidden=!!out||!tried;const on=!!out&&!busy;$("print").disabled=$("save").disabled=$("big").disabled=busy||!img;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+function onCredit(e){const b=bytes(e.target.value);
+  if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
+  else if(b[0]===2&&b.length>=3){const n=b[1]|b[2]<<8;if(n>=20)size=Math.min(n,200)}}
+function onReply(e){const b=[...bytes(e.target.value)];if(mail.length)mail.shift()(b);else inbox.push(b)}
+function reply(ms){if(inbox.length)return Promise.resolve(inbox.shift());return new Promise(r=>{const f=b=>{clearTimeout(t);r(b)},t=setTimeout(()=>{mail=mail.filter(m=>m!==f);r(null)},ms);mail.push(f)})}
+async function send(a){a=Uint8Array.from(a);let i=0;
+  while(i<a.length){
+    if(!out)throw Error("gone");
+    if(credits!==null&&credits<=0){let ok=false;await Promise.race([new Promise(r=>wake.push(()=>{ok=true;r()})),sleep(3000)]);if(!ok)credits=1;continue}
+    const part=a.slice(i,i+size);
+    try{await(out.writeValueWithoutResponse&&(!out.properties||out.properties.writeWithoutResponse!==false)?out.writeValueWithoutResponse(part):out.writeValueWithResponse?out.writeValueWithResponse(part):out.writeValue(part))}
+    catch(err){if(size>20&&out){size=size>100?100:20;await sleep(60);continue}throw err}
+    i+=part.length;send.count+=part.length;
+    if(credits!==null)credits--;else await sleep(12)}}
+send.count=0;
+async function ask(cmd){inbox=[];await send(cmd);return reply(900)}
+let keep=null;
+/* one printer shared by every tab of the app */
+window.holding=()=>out&&!busy?{dev,c:credits,s:size}:null;window.isBusy=()=>busy;
+window.leave=()=>{try{if(mr)mr.stop();stop()}catch{}out=null;$("who").textContent="no printer yet";buttons()};
+window.adopt=h=>{keep=h;return connect(false,h.dev)};
+async function connect(any,given){
+  if(!(navigator.bluetooth||BT)){say("This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.",true);return}
+  try{
+    const o={optionalServices:[U("ff00")]};
+    if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
+    dev=given||await(navigator.bluetooth||BT).requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
+    hear_(dev,"gattserverdisconnected",()=>{if(!out)return;out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)});
+    credits=given?keep.c:null;size=given?keep.s:100;
+    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=[],by=n=>cs.find(c=>c.uuid.toLowerCase()===U(n));for(const n of["ff01","ff02","ff03"])try{cs.push(await s.getCharacteristic(U(n)))}catch{}
+    if(!by("ff02"))throw Error("no writer");
+    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c){hear_(c,"characteristicvaluechanged",f);await c.startNotifications()}}
+    out=by("ff02");await sleep(400);
+    const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
+    $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say(given?"Printer is ready.":"Connected. Ready to print.");
+  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If you didn't see it, tap My printer wasn't listed.");
+    else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
+  busy=false;tried=true;buttons()}
+async function print(im,show){
+  busy=true;buttons();let sent=false;
+  try{
+    const st=await ask([16,255,64]);
+    if(st&&st.length===1){const b=st[0];if(b&2)throw Error("The lid is open.");if(b&4)throw Error("It's out of paper.");if(b&0x50)throw Error("It's too hot. Give it a few minutes to cool down.");if(b&8)throw Error("The battery is too low. Plug it in for a while.")}
+    const total=im.b.length;inbox=[];
+    await send([16,255,16,0,+$("dark").value]);await reply(700);
+    await send(new Uint8Array(12));await send([16,255,241,3]);
+    
+    const from=send.count,timer=setInterval(()=>{const f=Math.min(1,(send.count-from)/total);say(`${resting||"Printing"} ${Math.round(f*100)}%. Keep this page in front.`);if(show)paint(f*im.h)},150);
+    try{await sections(im)}finally{clearInterval(timer);resting=""}
+    if(show)paint(im.h);
+    await send([27,74,100]);inbox=[];await send([16,255,241,69]);say("Finishing…");
+    sent=true;const ok=await reply(8000+im.h*10);await sleep(600);
+    say(ok?"Done. Tear it off gently.":"Everything was sent. If nothing came out, tell Claude exactly that.");
+  }catch(e){say(out?e.message:"The printer disconnected partway. Switch it off and on, then connect again.",true)}
+  if(show&&img)paint();busy=false;buttons();return sent}
+/* ---------- gentle printing: short sections, cut where there is least ink, with rests between ---------- */
+const PACE=80,REST=5000;let resting="";
+function cuts(im){const C=[];let a=0;const ink=y=>{let n=0;for(let i=0;i<48;i++){let v=im.b[y*48+i];while(v){n++;v&=v-1}}return n};while(im.h-a>620){let c=a+480,b=1e9;for(let y=a+380;y<a+580;y++){const n=ink(y)+Math.abs(y-a-480)*.05;if(n<b){b=n;c=y}}C.push(c);a=c}C.push(im.h);return C}
+const pause=async ms=>{const t=Date.now()+ms;while(Date.now()<t){if(!out)throw Error("gone");await sleep(Math.min(250,Math.max(1,t-Date.now())))}};
+async function sections(im){let a=0;for(const b of $("rests").checked?cuts(im):[im.h]){
+    if(a)for(let n=0;;n++){const s=await ask([16,255,64]),v=s&&s.length===1?s[0]:0;if(v&2)throw Error("The lid is open.");if(v&4)throw Error("It's out of paper.");if(!(v&0x50))break;if(n>=16)throw Error("It's too hot to go on. Let it cool for half an hour.");resting="It got too hot, so it's cooling down.";await pause(15000)}
+    resting="";const t=Date.now(),h=b-a;await send([29,118,48,0,48,0,h&255,h>>8]);await send(im.b.subarray(a*48,b*48));a=b;
+    if(b<im.h){await pause(h/PACE*1000-(Date.now()-t));resting="Resting, so the printer stays cool.";await pause(REST)}}}
+/* ---------- the alphabet. each letter is a few strokes, 1 tall, measured from its top left ---------- */
+const A=(()=>{const l=(...p)=>p.slice(1).map((q,i)=>[p[i],q]),one=(...p)=>[[p]],curve=(p,...r)=>{const o=[];for(let i=0;i<r.length;i+=3){o.push([p,r[i],r[i+1],r[i+2]]);p=r[i+2]}return o},
+  bowl=(a,b,w)=>[...l([0,a],[w*.42,a]),[[w*.42,a],[w*1.18,a],[w*1.18,b],[w*.42,b]],...l([w*.42,b],[0,b])],ring=(w,a=0,b=1)=>{const m=(a+b)/2,k=.28*(b-a),j=w*.28,c=w/2;return curve([c,a],[c+j,a],[w,m-k],[w,m],[w,m+k],[c+j,b],[c,b],[c-j,b],[0,m+k],[0,m],[0,m-k],[c-j,a],[c,a])},
+  C=curve([.68,.2],[.58,-.05],[0,-.12],[0,.5],[0,1.12],[.58,1.05],[.68,.8]),stem=l([0,1],[0,0]),S=(...a)=>a;
+  return{A:[.78,S(l([0,1],[.39,0]),l([.39,0],[.78,1]),l([.13,.68],[.65,.68]))],B:[.6,S(stem,bowl(0,.48,.54),bowl(.48,1,.62))],C:[.68,S(C)],D:[.72,S(stem,[...l([0,0],[.2,0]),[[.2,0],[.88,.02],[.88,.98],[.2,1]],...l([.2,1],[0,1])])],E:[.6,S(stem,l([0,0],[.6,0]),l([0,.5],[.52,.5]),l([0,1],[.6,1]))],F:[.58,S(stem,l([0,0],[.58,0]),l([0,.48],[.48,.48]))],
+  G:[.74,S(curve([.68,.2],[.58,-.05],[0,-.12],[0,.5],[0,1.14],[.72,1.1],[.72,.58]),l([.72,.58],[.4,.58]))],H:[.72,S(stem,l([.72,0],[.72,1]),l([0,.5],[.72,.5]))],I:[.02,S(l([.01,0],[.01,1]))],J:[.46,S([...l([.46,0],[.46,.68]),[[.46,.68],[.46,1.1],[.04,1.12],[0,.78]]])],K:[.66,S(stem,l([.62,0],[0,.6]),l([.2,.42],[.66,1]))],L:[.56,S(stem,l([0,1],[.56,1]))],M:[.94,S(stem,l([0,0],[.47,.8]),l([.47,.8],[.94,0]),l([.94,0],[.94,1]))],N:[.74,S(stem,l([0,0],[.74,1]),l([.74,1],[.74,0]))],
+  O:[.84,S(ring(.84))],P:[.6,S(stem,bowl(0,.55,.6))],Q:[.86,S(ring(.84),l([.5,.7],[.88,1.04]))],R:[.64,S(stem,bowl(0,.52,.6),l([.24,.52],[.64,1]))],S:[.58,S(curve([.56,.14],[.44,-.04],[.02,-.07],[.02,.25],[.02,.55],[.58,.45],[.58,.76],[.58,1.08],[.1,1.05],[0,.84]))],T:[.7,S(l([0,0],[.7,0]),l([.35,0],[.35,1]))],U:[.72,S([...l([0,0],[0,.64]),[[0,.64],[0,1.12],[.72,1.12],[.72,.64]],...l([.72,.64],[.72,0])])],V:[.76,S(l([0,0],[.38,1]),l([.38,1],[.76,0]))],
+  W:[1.06,S(l([0,0],[.27,1]),l([.27,1],[.53,.2]),l([.53,.2],[.79,1]),l([.79,1],[1.06,0]))],X:[.72,S(l([0,0],[.72,1]),l([.72,0],[0,1]))],Y:[.74,S(l([0,0],[.37,.5]),l([.74,0],[.37,.5]),l([.37,.5],[.37,1]))],Z:[.66,S(l([0,0],[.66,0]),l([.66,0],[0,1]),l([0,1],[.66,1]))],
+  0:[.66,S(ring(.66))],1:[.24,S(l([0,.2],[.24,0]),l([.24,0],[.24,1]))],2:[.6,S(curve([.02,.24],[.06,-.1],[.6,-.1],[.58,.28],[.56,.55],[.2,.7],[0,1]),l([0,1],[.6,1]))],3:[.58,S(curve([.02,.14],[.2,-.08],[.56,-.04],[.54,.24],[.52,.44],[.36,.47],[.2,.47]),curve([.2,.47],[.44,.47],[.6,.56],[.58,.76],[.55,1.08],[.14,1.06],[0,.84]))],4:[.66,S(l([.48,1],[.48,0]),l([.48,0],[0,.7]),l([0,.7],[.66,.7]))],5:[.58,S(l([.54,0],[.08,0]),l([.08,0],[.05,.45]),curve([.05,.45],[.3,.3],[.6,.42],[.58,.7],[.56,1.08],[.14,1.06],[0,.86]))],
+  6:[.62,S(curve([.5,0],[.2,.15],[0,.4],[0,.68]),ring(.62,.38,1))],7:[.6,S(l([0,0],[.6,0]),l([.6,0],[.18,1]))],8:[.6,S(ring(.52,0,.47).map(q=>q.map(([x,y])=>[x+.04,y])),ring(.6,.47,1))],9:[.62,S(ring(.62,0,.62),curve([.62,.32],[.62,.6],[.42,.85],[.12,1]))],
+  ".":[.04,S(l([.02,.86],[.02,1]))],",":[.08,S(l([.08,.84],[0,1.08]))],"!":[.04,S(l([.02,0],[.02,.68]),l([.02,.86],[.02,1]))],"?":[.5,S(curve([0,.22],[.04,-.1],[.52,-.08],[.5,.24],[.48,.46],[.24,.42],[.24,.68]),l([.24,.86],[.24,1]))],"'":[.04,S(l([.02,0],[.02,.2]))],'"':[.2,S(l([.02,0],[.02,.2]),l([.18,0],[.18,.2]))],"-":[.36,S(l([0,.52],[.36,.52]))],":":[.04,S(l([.02,.24],[.02,.4]),l([.02,.82],[.02,.98]))],"/":[.42,S(l([.42,0],[0,1]))],"+":[.5,S(l([.25,.26],[.25,.78]),l([0,.52],[.5,.52]))],"=":[.44,S(l([0,.38],[.44,.38]),l([0,.66],[.44,.66]))],
+  "(":[.22,S(curve([.22,0],[-.06,.25],[-.06,.75],[.22,1]))],")":[.22,S(curve([0,0],[.28,.25],[.28,.75],[0,1]))],"&":[.74,S(curve([.74,1],[.4,.7],[.12,.42],[.14,.2],[.18,-.06],[.52,-.06],[.52,.2],[.5,.46],[0,.5],[0,.78],[.02,1.1],[.56,1.08],[.7,.56]))],"\u2665":[.9,S(curve([.45,.28],[.4,-.08],[0,-.04],[.02,.34],[.04,.6],[.3,.8],[.45,1]),curve([.45,1],[.6,.8],[.86,.6],[.88,.34],[.9,-.04],[.5,-.08],[.45,.28]))]}})();
+/* a letter's right side may need more or less room, so the space looks even */
+const LOOSE={N:.085,M:.085,U:.06,H:.085,I:.07,E:-.05,F:-.07,L:-.09,T:-.08,V:-.08,Y:-.1,A:-.05,P:.03,D:.03,O:.03};
+/* ---------- the sound ---------- */
+const COLS=6000,TALL=5900;let snd=null,name="",feat=null,img,seed=.4,voices=0;
+function soft(a,s){const r=Math.max(1,Math.round(s*2.5)),k=[];let t=0;for(let i=-r;i<=r;i++){const v=Math.exp(-(i/s)*(i/s)/2);k.push(v);t+=v}const n=a.length,o=new Float32Array(n);for(let i=0;i<n;i++){let v=0;for(let j=-r;j<=r;j++)v+=a[Math.min(n-1,Math.max(0,i+j))]*k[j+r];o[i]=v/t}return o}
+function listen(x){const k=x.length/COLS,e=new Float32Array(COLS),z=new Float32Array(COLS);for(let i=0;i<COLS;i++){const a=i*k|0,b=Math.min(x.length,Math.max(a+2,(i+1)*k|0)),st=Math.max(1,(b-a)/1500|0);let s=0,c=0,q=0,m=0;for(let j=a;j<b;j+=st){s+=x[j]*x[j];c++}const w0=Math.max(1,a-300),w1=Math.min(x.length,a+300);for(let j=w0;j<w1;j++){if((x[j]>0)!==(x[j-1]>0))q++;m++}e[i]=Math.sqrt(s/Math.max(1,c));z[i]=q/Math.max(1,m)}
+  const t=[...e].sort((a,b)=>a-b)[COLS*.97|0]+1e-6;for(let i=0;i<COLS;i++)e[i]=Math.min(1.2,e[i]/t);const lo=soft(e,26),mid=soft(e,9),slow=soft(e,28);let c=soft(z,18),u=0,d=0;for(const v of c)u+=v/COLS;for(const v of c)d+=(v-u)*(v-u)/COLS;d=Math.sqrt(d)+1e-6;c=c.map(v=>cl((v-u)/d,-1.5,1.5));
+  return{e:lo,f:mid.map((v,i)=>cl(1+1.5*(v-slow[i])/(slow[i]+.15),.5,1.5)),c}}
+const at=(a,t)=>{const p=cl(t,0,1)*(COLS-1),i=Math.min(COLS-2,p|0),f=p-i;return a[i]*(1-f)+a[i+1]*f};
+/* ---------- drawing ---------- */
+const bez=p=>{const o=[],n=p.length===2?2:70;for(let i=0;i<n;i++){const t=i/(n-1),u=1-t;o.push(p.length===2?[p[0][0]*u+p[1][0]*t,p[0][1]*u+p[1][1]*t]:[0,1].map(k=>p[0][k]*u*u*u+3*p[1][k]*u*u*t+3*p[2][k]*u*t*t+p[3][k]*t*t*t))}return o};
+function even(P){const d=[0];for(let i=1;i<P.length;i++)d.push(d[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const L=d[d.length-1],n=Math.max(8,Math.round(L/1.5)),o=[];let j=0;for(let i=0;i<n;i++){const s=L*i/(n-1);while(j<d.length-2&&d[j+1]<s)j++;const f=(s-d[j])/(d[j+1]-d[j]||1);o.push([P[j][0]+(P[j+1][0]-P[j][0])*f,P[j][1]+(P[j+1][1]-P[j][1])*f])}return{p:o,L}}
+/* one stroke: a bundle of lines that swells with the sound, pinched to a thread at both ends */
+function stroke(g,S,t0,t1,w0,N,o,ph){const{p,L}=S,n=p.length,step=L/(n-1);let X=soft(p.map(q=>q[0]),3),Y=soft(p.map(q=>q[1]),3);if(n<30){X=p.map(q=>q[0]);Y=p.map(q=>q[1])}
+  const tx=[],ty=[],an=[];for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=X[b]-X[a],dy=Y[b]-Y[a],h=Math.hypot(dx,dy)||1;tx.push(dx/h);ty.push(dy/h);let v=Math.atan2(dy,dx);if(i){while(v-an[i-1]>Math.PI)v-=2*Math.PI;while(v-an[i-1]<-Math.PI)v+=2*Math.PI}an.push(v)}
+  const cur=soft(an.map((v,i)=>Math.abs((an[Math.min(n-1,i+1)]-an[Math.max(0,i-1)])/(2*step))),3),end=Math.min(w0*1.5,L*.42);let W=new Float32Array(n),tw=new Float32Array(n),a=ph;
+  for(let i=0;i<n;i++){const v=i/(n-1),t=t0+(t1-t0)*v,q=1-o.swell+o.swell*(.3+.7*cl((.35+.65*at(feat.e,t))*at(feat.f,t),0,1.12));a+=step*.03*o.spin*(1+.45*at(feat.c,t));tw[i]=a;W[i]=Math.min(w0*q*(.09+.91*sm(i*step/end)*sm((L-i*step)/end)),.92/Math.max(cur[i],1e-4))}W=soft(W,2);
+  g.lineJoin="round";g.lineCap="round";for(let j=0;j<N;j++){const U=j/(N-1)*2-1;g.beginPath();for(let i=0;i<n;i++){const w=W[i],m=o.weave*(.5+.5*Math.sin(tw[i]*.45+ph)),pin=Math.min(1,W[i]/(w0*.5));const off=cl(w*((1-m)*U+m*Math.sin(U*Math.PI*.95+.9*Math.sin(tw[i]))),-w,w)+w0*.08*Math.sin(tw[i]*1.3)*pin*o.swell,x=X[i]-ty[i]*off,y=Y[i]+tx[i]*off;i?g.lineTo(x,y):g.moveTo(x,y)}g.lineWidth=o.pen*(j%4?1:1.6);g.stroke()}return a+.7}
+let missed="";
+function lines(){missed="";const t=$("text").value.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/[\u2764\u2661]\ufe0f?/g,"\u2665");
+  return t.split("\n").map(r=>[...r.replace(/\s+/g," ").trim()].filter(c=>c===" "||A[c]||(missed.includes(c)||(missed+=c),false)).join("").trim()).filter(Boolean).slice(0,4)}
+function plan(){const R=lines();if(!R.length)return null;const n=R.length,v=k=>+$(k).value,fat=v("fat")/100,o={swell:v("swell")/100,weave:v("weave")/100,pen:0,spin:n>1?1+.35*(n-1):1};
+  const over=.128*fat,lead=n>1?.16+over*1.5:0;let cap=(W-14)/(n+(n-1)*lead+2*over*1.12);const space=.42,gap=.1+over*1.05+v("gap")/100*.5,wide=r=>[...r].reduce((a,c)=>a+(c===" "?space:A[c][0]+gap+(LOOSE[c]||0)),0)-gap;
+  const most=Math.max(...R.map(wide)),pad=.5*over+.16;let small=false;if((most+2*pad)*cap>TALL){cap=TALL/(most+2*pad);small=true}
+  o.pen=+$("pen").value*Math.min(1,.55+.45*cap/280);
+  return{R,n,o,cap,over,lead,space,gap,wide,most,pad,small,T:Math.max(240,Math.ceil((most+2*pad)*cap)),N:Math.max(4,Math.round(v("many")*Math.min(1,1.05*cap/300)))}}
+function render(k){const q=plan();if(!q)return null;const{R,n,o,cap,lead,space,gap,wide,N,T}=q,[c,g]=cv(Math.round(T*k),W*k),night=$("night").checked;g.scale(k,k);if(night){g.fillStyle="#000";g.fillRect(0,0,T,W);g.strokeStyle="#fff"}else g.strokeStyle="#000";
+  const J=[];let y=(W-cap*(n+(n-1)*lead))/2;for(const r of R){let x=(T-wide(r)*cap)/2;for(const ch of r){if(ch===" "){x+=space*cap;continue}for(const s of A[ch][1])J.push(even(s.flatMap(z=>bez(z.map(([a,b])=>[x+a*cap,y+b*cap])))));x+=(A[ch][0]+gap+(LOOSE[ch]||0))*cap}y+=(1+lead)*cap}
+  let all=0,d=0,ph=seed;for(const j of J)all+=j.L;for(const j of J){ph=stroke(g,j,d/all,(d+j.L)/all,Math.min(q.over*cap,j.L*.3+4),N,o,ph);d+=j.L}return{c,q}}
+let queued=0;function soon(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;if(!busy)show()})}
+function show(t){const r=render(1);if(!r){img=null;const[c,x]=cv(700,W);x.fillStyle="#fcfdfc";x.fillRect(0,0,700,W);$("paper").width=700;$("paper").height=W;$("paper").getContext("2d").drawImage(c,0,0);buttons();say("Type something above to begin.");return}
+  const T=r.c.width,[u,g]=cv(W,T);g.translate(W,0);g.rotate(Math.PI/2);g.drawImage(r.c,0,0);img=fromCanvas(u,false,0);paint();buttons();
+  say((t?t+" ":"")+`${(T/203).toFixed(1)} inches of paper.`+(r.q.small?" That's a lot of words, so I made the letters smaller to fit one print.":"")+(missed?` I don't have a letter for ${[...missed].join(" ")} yet.`:""))}
+/* ---------- controls ---------- */
+const KEYS=["fat","swell","weave","many","gap","pen","night"],get_=()=>Object.fromEntries(KEYS.map(k=>[k,k==="night"?$(k).checked:$(k).value])),put=o=>{for(const k of KEYS)if(o[k]!==undefined)k==="night"?$(k).checked=o[k]:$(k).value=o[k]};
+let past=[],was=null;const shot=()=>({...get_(),seed});
+function remember(){past.push(was);if(past.length>40)past.shift();was=shot();$("back").disabled=false;keepNow()}
+for(const k of KEYS){$(k).oninput=soon;$(k).onchange=()=>{if(busy){put(was);return}soon();remember()}}
+$("back").onclick=()=>{if(busy||!past.length)return;const o=past.pop();put(o);seed=o.seed;was=shot();$("back").disabled=!past.length;show("Undone.");keepNow()};
+$("luck").onclick=()=>{if(busy)return;const r=(a,b,s=5)=>Math.round((a+Math.random()*(b-a))/s)*s;put({fat:r(65,125),swell:r(35,100),weave:Math.random()<.2?r(0,20):r(45,100),many:7+2*Math.floor(Math.random()*11),gap:r(5,45),pen:["1.4","1.7","1.7","2.4"][Math.random()*4|0]});seed=Math.random()*6.28;remember();show()};
+{let wait=0;$("text").oninput=()=>{soon();clearTimeout(wait);wait=setTimeout(keepNow,500)}}
+let mr=null,opening=false,clock=0,AC,now=null;
+async function decode(blob){const b=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer()),n=Math.min(b.length,SR*300),y=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<n;i++)y[i]+=q[i]/b.numberOfChannels}return y}
+function use(x,n){stop();snd=x;name=n;feat=listen(x);$("which").textContent=name?`These letters are drawn by ${name}.`:"These letters are drawn by a little melody, until you add your own sound."}
+$("own").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||opening||busy)return;opening=true;const n=f.name.replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,40);say(`Opening ${n}…`);await sleep(30);try{const y=trim(await decode(f));if(!y||y.length<SR*.1)throw 0;use(y,n);show();keepNow(true)}catch{say(`I couldn't open ${n}. Try a WAV, MP3 or M4A.`,true)}opening=false};
+$("rec").onclick=async()=>{if(mr){mr.stop();return}if(busy||opening)return;stop();let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch{say("The browser didn't let me use the microphone. Allow it, or choose a file instead.",true);return}
+  const bits=[],t0=Date.now(),M=mr=new MediaRecorder(st);M.ondataavailable=e=>bits.push(e.data);
+  M.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());mr=null;$("rec").className="main";$("rec").textContent="Record again";say("Listening to it…");try{const y=trim(await decode(new Blob(bits,{type:M.mimeType})));if(!y||y.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}use(y,"your voice");show();keepNow(true)}catch{say("That recording didn't work. Try once more.",true)}};
+  M.start();$("rec").className="main on";say("Try saying the very words you typed.");const tick=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tick();clock=setInterval(tick,250)};
+function stop(){if(now){const n=now;now=null;try{n.onended=null;n.stop()}catch{}}$("play").textContent="Hear it"}
+$("play").onclick=async()=>{if(now)return stop();AC=AC||new AudioContext();await AC.resume();const b=AC.createBuffer(1,snd.length,SR);b.copyToChannel(snd,0);const s=now=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.value=.8;s.connect(g);g.connect(AC.destination);s.onended=stop;s.start();$("play").textContent="Stop"};
+async function give(c,n){c.toBlob(async b=>{if(!b){say("That picture was too big for this device.",true);return}const f=new File([b],n,{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=el("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say("Saved the picture.")})}
+const slug=()=>(lines().join(" ").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"words");
+$("save").onclick=()=>{if(!img)return;const[c,x]=cv(img.h,W),o=x.createImageData(img.h,W),p=new Uint32Array(o.data.buffer);for(let y=0;y<img.h;y++)for(let q=0;q<W;q++)p[(W-1-q)*img.h+y]=img.b[y*48+(q>>3)]&(128>>(q&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);give(c,slug()+".png")};
+$("big").onclick=()=>{if(!img)return;const k=Math.max(1,Math.min(5,12000/img.h));say("Drawing it big…");setTimeout(()=>{const r=render(k);give(r.c,slug()+"-big.png")},50)};
+$("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
+$("print").onclick=async()=>{if(img&&!busy){stop();if(await ready())print(img,true)}};
+/* ---------- it remembers, on this device only ---------- */
+const DB=new Promise(r=>{try{const q=indexedDB.open("neume-words",1);q.onupgradeneeded=()=>q.result.createObjectStore("box");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+const box=async(m,f)=>{const d=await DB;if(!d)throw 0;return new Promise((r,j)=>{const t=d.transaction("box",m),q=f(t.objectStore("box"));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)})};
+function keepNow(sound){box("readwrite",s=>{if(sound)s.put({name,x:Int16Array.from(snd,v=>cl(v,-1,1)*32000)},"sound");return s.put({...shot(),text:$("text").value},"now")}).catch(()=>{})}
+(async()=>{put({fat:"100",swell:"80",weave:"100",many:"21",gap:"20",pen:"1.7",night:false});$("text").value="NEUME PRESS";let o=null,s=null;try{o=await Promise.race([box("readonly",b=>b.get("now")),sleep(1500)]);s=await Promise.race([box("readonly",b=>b.get("sound")),sleep(3000)])}catch{}
+  if(o){put(o);seed=o.seed;$("text").value=o.text}if(s)use(Float32Array.from(s.x,v=>v/32000),s.name);else use(trim(phrase(SR)),"");was=shot();show()})();
+</script></body></html>
