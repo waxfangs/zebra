@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chladni</title>
+<script>if(parent!==window)document.documentElement.className="in"</script>
+<style>
+:root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e;--side:clamp(16px,4vw,48px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--table);color:var(--ink);font:17px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px var(--side)}
+h1{font-size:26px;margin:0;font-weight:700;margin-right:auto}
+#who{margin-right:auto;color:var(--soft)}
+button,select{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;cursor:pointer;min-height:44px}
+button:hover:not(:disabled){background:#ffffff70}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--ink);color:var(--paper);font-weight:600}
+button.main:hover:not(:disabled){background:#2c3538}
+button[aria-pressed=true],button[aria-pressed=true]:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+#top{position:sticky;top:0;z-index:2;background:var(--table);border-bottom:1.5px solid var(--line)}
+#feed{background:var(--ink);overflow-x:auto;overflow-y:hidden}
+#slot{padding:14px var(--side) 8px;width:max-content;min-width:100%}
+#paper{display:block;background:var(--paper);height:200px;width:auto;cursor:pointer}
+#keys{display:flex;padding-top:6px}
+#keys button{min-width:0;padding:0 8px;color:#a9b4b1;border:0;border-top:4px solid #566063;border-radius:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;margin-right:3px;flex:none}
+#keys button:hover{background:#ffffff18}
+#keys button[aria-pressed=true],#keys button[aria-pressed=true]:hover:not(:disabled){color:var(--paper);background:none;border-color:#ff8d84;font-weight:600}
+#bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px var(--side)}
+#say{flex:1 1 300px;min-width:0;min-height:1.4em;line-height:1.3}#say.bad{color:#8c1610;font-weight:600}
+main{padding:20px var(--side) 70px;max-width:900px}
+h2{font-size:20px;margin:0 0 10px}h3{font-size:17px;margin:0 0 8px;font-weight:600}
+section{margin:0 0 30px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.soft{color:var(--soft);margin:0 0 12px}
+label{display:flex;align-items:center;gap:10px}
+input[type=text]{font:inherit;padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);width:11em;max-width:100%}
+textarea{display:block;font:inherit;width:100%;max-width:620px;padding:10px 12px;margin:0 0 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);resize:vertical}textarea:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+input[type=range]{accent-color:var(--ink);width:190px;height:44px}
+.file{border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.file:hover{background:#ffffff70}.file:focus-within{outline:3px solid var(--go);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+#rec.on{background:var(--go);border-color:var(--go)}
+#piece{background:#e3e8e6;border-radius:8px;padding:16px;margin:0 0 30px;scroll-margin-top:calc(var(--top,0px) + 12px)}
+#piece .row:last-child{margin:0}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+#shelf div{background:var(--paper);border-radius:6px;padding:10px}#shelf img{display:block;width:100%;height:60px;object-fit:cover;object-position:left}
+#shelf .row{margin:8px 0 0}
+dialog{border:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:var(--ink);color:var(--paper)}
+dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-color:var(--paper)}dialog button:hover{background:#ffffff28}
+#roll{display:block;width:100%;max-width:760px;margin:0 auto;aspect-ratio:380/330;touch-action:pan-y;cursor:grab;background:#d3cab8}#sctl{padding:16px var(--side) 4px}#sctl input{accent-color:var(--paper)}
+#page{display:block;width:calc(100% - 2*var(--side));max-width:900px;margin:0 auto 40px;background:var(--paper)}
+@media(max-width:600px){#paper{height:168px}}
+@media(max-height:520px){#paper{height:110px}#top{position:static}}
+[hidden]{display:none!important}html.in h1.name{display:none}
+.lead{margin:0;padding:6px clamp(16px,4vw,48px) 14px;color:var(--ink)}
+.pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
+select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
+
+#feed{overflow:auto;max-height:52vh;padding:14px;text-align:center}
+#paper{display:block;margin:0 auto;background:var(--paper);width:min(100%,384px);height:auto;cursor:default}
+#top{position:static}
+#hz{width:min(100%,520px)}
+#paper.whole{width:auto;max-width:100%;max-height:calc(52vh - 28px)}
+</style></head><body>
+<header><h1 class="name">Chladni</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
+<p class="lead">Sand on a metal plate, shaken by your sound. It gathers where the plate stays still.</p>
+<div id="top"><div id="feed"><canvas id="paper" width="384" height="384" role="img" aria-label="Sand figure"></canvas></div>
+<div id="bar"><span id="say" role="status" aria-live="polite">Waking the plate…</span><button id="shake">Shake</button><button id="print" class="main" disabled>Print</button><button id="save">Save picture</button></div></div>
+<main>
+<section><h2>1. Your sound</h2>
+<div class="row"><button id="rec" class="main">Record</button><label class="file">Choose a song<input type="file" id="own" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="hear">Hear my sound</button></div>
+<p class="soft">Or turn the tone by hand, like sweeping a real plate:</p>
+<div class="row"><input type="range" id="hz" min="0" max="1000" value="560" aria-label="tone"><span id="hzsay"></span></div>
+<div class="row"><button id="hum">Sound the tone</button><button id="sing">Next singing spot</button></div></section>
+<section><h2>2. What to make</h2>
+<div class="row" id="makes"></div><div class="row" id="lenbox" hidden><label>Length <select id="len"><option value="3">short</option><option value="6" selected>medium</option><option value="12">long</option></select></label></div>
+<p class="soft" id="makesay"></p></section>
+<section><h2>3. The plate</h2>
+<div class="row" id="shapes"></div>
+<div class="row" id="plays"></div><p class="soft" id="playsay"></p>
+<div class="row"><label>Plate size <select id="size"><option value="0.15">small, 6 inches</option><option value="0.2" selected>medium, 8 inches</option><option value="0.3">large, 12 inches</option></select></label>
+<label>Tones at once <select id="voices"><option value="1" selected>one</option><option value="2">two</option><option value="3">three</option></select></label></div></section>
+<section><h2>4. The sand</h2>
+<div class="row"><label>Amount <input type="range" id="amt" min="3000" max="20000" step="500" value="9000"></label><label>Grain <select id="grain"><option value="1">fine</option><option value="2" selected>medium</option><option value="3">coarse</option></select></label></div>
+<div class="row"><label><input type="checkbox" id="edge" checked> show the plate's edge</label><label><input type="checkbox" id="names" checked> write the pitch underneath</label><label><input type="checkbox" id="night"> pale sand on a dark plate</label></div>
+<div class="row"><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><label><input type="checkbox" id="rests" checked> rest while printing</label></div>
+<p class="soft">Figures are worked out for a thin aluminium plate. A real one has its own dents and bolts, so it will differ a little. Everything stays on this device.</p></section>
+</main>
+<script src="plate.js"></script>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t)),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
+function fromCanvas(c,dots,bri){const w=c.width,h=c.height,p=c.getContext("2d").getImageData(0,0,w,h).data,g=new Float32Array(w*h),im=blank(h);
+  for(let i=0;i<w*h;i++){const a=p[i*4+3]/255;g[i]=(.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])*a+255*(1-a)+bri}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,on=g[i]<128,e=(g[i]-(on?0:255))/16;if(on)im.b[y*48+(x>>3)]|=128>>(x&7);
+    if(dots){if(x+1<w)g[i+1]+=e*7;if(y+1<h){if(x)g[i+w-1]+=e*3;g[i+w]+=e*5;if(x+1<w)g[i+w+1]+=e}}}
+  return im}
+function blank(h){return{h,b:new Uint8Array(48*h)}}
+function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";x.strokeStyle="#000";return[c,x]}
+/* ---------- talking to the printer ---------- */
+const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
+const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{}})(),hear_=(t,n,f)=>{if(t.addEventListener)t.addEventListener(n,f);else t["on"+n]=f};
+let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
+function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
+let tried=false;const ready=async()=>{if(!out&&!busy)await connect(false);return !!out&&!busy};
+function buttons(){$("all").hidden=!!out||!tried;const on=!!out&&!busy;$("print").disabled=busy;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+function onCredit(e){const b=bytes(e.target.value);
+  if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
+  else if(b[0]===2&&b.length>=3){const n=b[1]|b[2]<<8;if(n>=20)size=Math.min(n,200)}}
+function onReply(e){const b=[...bytes(e.target.value)];if(mail.length)mail.shift()(b);else inbox.push(b)}
+function reply(ms){if(inbox.length)return Promise.resolve(inbox.shift());return new Promise(r=>{const f=b=>{clearTimeout(t);r(b)},t=setTimeout(()=>{mail=mail.filter(m=>m!==f);r(null)},ms);mail.push(f)})}
+async function send(a){a=Uint8Array.from(a);let i=0;
+  while(i<a.length){
+    if(!out)throw Error("gone");
+    if(credits!==null&&credits<=0){let ok=false;await Promise.race([new Promise(r=>wake.push(()=>{ok=true;r()})),sleep(3000)]);if(!ok)credits=1;continue}
+    const part=a.slice(i,i+size);
+    try{await(out.writeValueWithoutResponse&&(!out.properties||out.properties.writeWithoutResponse!==false)?out.writeValueWithoutResponse(part):out.writeValueWithResponse?out.writeValueWithResponse(part):out.writeValue(part))}
+    catch(err){if(size>20&&out){size=size>100?100:20;await sleep(60);continue}throw err}
+    i+=part.length;send.count+=part.length;
+    if(credits!==null)credits--;else await sleep(12)}}
+send.count=0;
+async function ask(cmd){inbox=[];await send(cmd);return reply(900)}
+let keep=null;
+/* one printer shared by every tab of the app */
+window.holding=()=>out&&!busy?{dev,c:credits,s:size}:null;window.isBusy=()=>busy;
+window.leave=()=>{try{if(mr)mr.stop();hush()}catch{}out=null;$("who").textContent="no printer yet";buttons()};
+window.adopt=h=>{keep=h;return connect(false,h.dev)};
+async function connect(any,given){
+  if(!(navigator.bluetooth||BT)){say("This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.",true);return}
+  try{
+    const o={optionalServices:[U("ff00")]};
+    if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
+    dev=given||await(navigator.bluetooth||BT).requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
+    hear_(dev,"gattserverdisconnected",()=>{if(!out)return;out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)});
+    credits=given?keep.c:null;size=given?keep.s:100;
+    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=[],by=n=>cs.find(c=>c.uuid.toLowerCase()===U(n));for(const n of["ff01","ff02","ff03"])try{cs.push(await s.getCharacteristic(U(n)))}catch{}
+    if(!by("ff02"))throw Error("no writer");
+    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c){hear_(c,"characteristicvaluechanged",f);await c.startNotifications()}}
+    out=by("ff02");await sleep(400);
+    const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
+    $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say(given?"Printer is ready.":"Connected. Ready to print.");
+  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If you didn't see it, tap My printer wasn't listed.");
+    else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
+  busy=false;tried=true;buttons()}
+async function print(im,show){
+  busy=true;buttons();let sent=false;
+  try{
+    const st=await ask([16,255,64]);
+    if(st&&st.length===1){const b=st[0];if(b&2)throw Error("The lid is open.");if(b&4)throw Error("It's out of paper.");if(b&0x50)throw Error("It's too hot. Give it a few minutes to cool down.");if(b&8)throw Error("The battery is too low. Plug it in for a while.")}
+    const total=im.b.length;inbox=[];
+    await send([16,255,16,0,+$("dark").value]);await reply(700);
+    await send(new Uint8Array(12));await send([16,255,241,3]);
+    
+    const from=send.count,timer=setInterval(()=>{const f=Math.min(1,(send.count-from)/total);say(`${resting||"Printing"} ${Math.round(f*100)}%. Keep this page in front.`);if(show)show(f)},150);
+    try{await sections(im)}finally{clearInterval(timer);resting=""}
+    if(show)show(1);
+    await send([27,74,100]);inbox=[];await send([16,255,241,69]);say("Finishing…");
+    sent=true;const ok=await reply(8000+im.h*10);await sleep(600);
+    say(ok?"Done. Tear it off gently.":"Everything was sent. If nothing came out, tell Claude exactly that.");
+  }catch(e){say(out?e.message:"The printer disconnected partway. Switch it off and on, then connect again.",true)}
+  if(show)show(0);busy=false;buttons();return sent}
+/* ---------- gentle printing: short sections, cut where there is least ink, with rests between ---------- */
+const PACE=80,REST=5000;let resting="";
+function cuts(im){const C=[];let a=0;const ink=y=>{let n=0;for(let i=0;i<48;i++){let v=im.b[y*48+i];while(v){n++;v&=v-1}}return n};while(im.h-a>620){let c=a+480,b=1e9;for(let y=a+380;y<a+580;y++){const n=ink(y)+Math.abs(y-a-480)*.05;if(n<b){b=n;c=y}}C.push(c);a=c}C.push(im.h);return C}
+const pause=async ms=>{const t=Date.now()+ms;while(Date.now()<t){if(!out)throw Error("gone");await sleep(Math.min(250,Math.max(1,t-Date.now())))}};
+async function sections(im){let a=0;for(const b of $("rests").checked?cuts(im):[im.h]){
+    if(a)for(let n=0;;n++){const s=await ask([16,255,64]),v=s&&s.length===1?s[0]:0;if(v&2)throw Error("The lid is open.");if(v&4)throw Error("It's out of paper.");if(!(v&0x50))break;if(n>=16)throw Error("It's too hot to go on. Let it cool for half an hour.");resting="It got too hot, so it's cooling down.";await pause(15000)}
+    resting="";const t=Date.now(),h=b-a;await send([29,118,48,0,48,0,h&255,h>>8]);await send(im.b.subarray(a*48,b*48));a=b;
+    if(b<im.h){await pause(h/PACE*1000-(Date.now()-t));resting="Resting, so the printer stays cool.";await pause(REST)}}}
+
+/* ---------- choices ---------- */
+let make="one",shape="square",play="bow",seed=0,sound=null,tones=null,manual=true,token=0;
+const MAKES={one:["One figure","The strongest pitches of the whole sound, as one figure."],row:["A row of figures","The sound is cut into moments. Each gets its own true figure."],melt:["Melting scroll","One long bed of sand that shifts as the sound moves. This one is art more than physics, since no real plate is that long."]};
+const PLAYS={bow:["Bowed at the edge","The middle is held and the rim is bowed, as Chladni did it. Most variety."],mid:["Driven from the middle","Like a speaker or exciter under the centre. A round plate makes only rings this way."]};
+function choices(box,map,get,set){const b=$(box);b.textContent="";for(const k in map){const e=el("button",Array.isArray(map[k])?map[k][0]:map[k]);e.setAttribute("aria-pressed",get()===k);e.onclick=()=>{set(k);choices(box,map,get,set);words();build()};b.append(e)}}
+function words(){$("makesay").textContent=MAKES[make][1];$("playsay").textContent=PLAYS[play][1];$("lenbox").hidden=make==="one"}
+const plate=()=>Plate.get(shape);
+const rnd=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296};
+/* where the bow or driver touches. a shake moves it */
+function touch(){if(play==="mid")return[0,0];const r=rnd(seed*7919+1),a=seed?r()*6.2832:0;
+  if(shape==="round")return[Math.cos(a)*.98,Math.sin(a)*.98];
+  if(!seed)return[.55,-1];const s=r()*4|0,u=r()*1.8-.9;return[[u,-1],[1,u],[u,1],[-1,u]][s]}
+const hzOf=(m)=>m.lam*Plate.scale(shape,+$("size").value);
+/* a real plate only sings at its own pitches. find the nearest, octaves allowed, as a person sweeping would */
+function singers(){const d=touch(),P=plate();return P.modes.map(m=>({m,f:hzOf(m),g:Math.abs(P.at(m,d[0],d[1]))})).filter(s=>(play==="mid"||Math.abs(s.m.mid)<.05)&&s.g>.25&&s.f<4000).filter((s,i,a)=>!i||s.f>a[i-1].f*1.004)}
+function nearest(f){const S=singers(),lo=S[0].f,hi=S[S.length-1].f;let best=null,score=1e9;for(let o=-4;o<=4;o++){const g=f*2**o;if(g<lo*.94||g>hi*1.06)continue;for(const s of S){const q=Math.abs(Math.log2(s.f/g))+Math.abs(o)*.04;if(q<score){score=q;best=s}}}return best?best.f:S[0].f}
+function fieldFor(list){const P=plate(),d=touch(),sc=Plate.scale(shape,+$("size").value);return P.field(list.map(t=>({lam:t.f/sc,a:t.a})),d,play==="mid")}
+/* ---------- the sand ---------- */
+function sprinkle(n,r,h){const X=new Float32Array(n),Y=new Float32Array(n);for(let i=0;i<n;i++){let x,y;do{x=r()*2-1;y=r()*h*2-1}while(shape==="round"&&h===1&&x*x+y*y>1);X[i]=x;Y[i]=y}return{X,Y,r}}
+/* each shake of the plate throws a grain as far as the metal under it is moving */
+function hop(s,amp,steps,power,h){const{X,Y,r}=s,round=shape==="round"&&h===1,top=h*2-1;
+  for(let k=0;k<steps;k++){const step=power*(.045*(1-k/steps)+.006);for(let i=0;i<X.length;i++){const x=X[i],y=Y[i],a=amp(x,y);if(a<.05)continue;
+    const m=step*Math.min(1,Math.sqrt(a)*1.3),nx=x+(r()-.5)*2*m,ny=y+(r()-.5)*2*m;
+    if(nx<-1||nx>1||ny<-1||ny>top||(round&&nx*nx+ny*ny>1))continue;
+    if(amp(nx,ny)<a||r()<.45){X[i]=nx;Y[i]=ny}}}}
+/* ---------- drawing ---------- */
+const M=12,R=(W-2*M)/2;
+function dots(g,s,cy){const q=+$("grain").value,r=rnd(5);for(let i=0;i<s.X.length;i++){const z=q===1?1+(r()<.3):q===2?1+(r()*2|0)+(r()<.15):2+(r()*3|0);g.fillRect(M+(s.X[i]+1)*R-z/2|0,cy+(s.Y[i]+1)*R-z/2|0,z,z)}}
+function rim(g,y){if(!$("edge").checked)return;g.lineWidth=2;g.beginPath();if(shape==="round")g.arc(W/2,y+W/2,R+4,0,7);else g.rect(M-5,y+M-5,2*R+10,2*R+10);g.stroke();g.beginPath();g.arc(W/2,y+W/2,5,0,7);g.stroke()}
+function label(g,t,y){g.font='600 22px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif';g.textAlign="center";g.fillText(t,W/2,y)}
+const NOTE=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],note=f=>{const n=Math.round(12*Math.log2(f/440))+69;return NOTE[((n%12)+12)%12]+(Math.floor(n/12)-1)};
+const said=list=>list.map(t=>`${note(t.f)} ${Math.round(t.f)} Hz`).join("  +  ");
+function invert(c){if(!$("night").checked)return;const g=c.getContext("2d");g.globalCompositeOperation="difference";g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation="source-over"}
+let finished=null;
+function sheet(h){const c=$("paper");c.width=W;c.height=h;c.classList.toggle("whole",h<=W+40);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,h);g.fillStyle=g.strokeStyle="#000";return g}
+const now=()=>new Promise(r=>setTimeout(r,0));
+/* the tones to use: from the hand slider, or from the recording */
+const handHz=()=>55*Math.pow(2000/55,$("hz").value/1000);
+function slices(n){if(!manual&&sound){return Plate.listen(sound,SR,n,+$("voices").value).map(l=>l.map(t=>({f:nearest(t.f),a:t.a})))}
+  const f=handHz();if(n===1)return[[{f:nearest(f),a:1}]];const S=singers().map(s=>s.f);let i=S.findIndex(v=>v>=nearest(f)-.01);return Array.from({length:n},(_,k)=>[{f:S[(i+k)%S.length],a:1}])}
+async function build(){const me=++token;finished=null;$("print").disabled=true;if(!Plate.ready(shape)){say("Waking the plate…");await sleep(40)}
+  const n=make==="one"?1:+$("len").value,L=slices(n),amount=+$("amt").value,r=rnd(seed*31+11),c=$("paper"),names=$("names").checked;say("Shaking the sand…");await now();if(me!==token)return;
+  if(make==="melt"){const H=n*W,g=sheet(H),F=L.map(fieldFor),h=n,s=sprinkle(amount*n,r,h);
+    const mirror=v=>{const t=((v+1)%4+4)%4;return t<=2?t-1:3-t};
+    const amp=(x,y)=>{const p=cl((y+1)/2-.5,0,n-1),i=Math.min(n-2,p|0),w=cl((p-i-.2)/.6,0,1),my=mirror(y);return F[i](x,my)*(1-w)+F[i+1](x,my)*w};
+    for(let k=0;k<12;k++){hop(s,n>1?amp:F[0],45,1-k/16,h);if(me!==token)return;g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#000";dots(g,s,M);say(`Shaking the sand… ${Math.round((k+1)/12*100)}%`);await now()}
+    if($("edge").checked){g.fillRect(2,0,3,H);g.fillRect(W-5,0,3,H)}}
+  else{const tall=W+(names?36:0),g=sheet(n*tall);
+    for(let j=0;j<n;j++){const amp=fieldFor(L[j]),s=sprinkle(amount,rnd(seed*31+11+j),1),y=j*tall,frames=n===1?36:4;
+      for(let k=0;k<frames;k++){hop(s,amp,n===1?26:220,n===1?1-k/44:1-k/6,1);if(me!==token)return;g.fillStyle="#fff";g.fillRect(0,y,W,tall);g.fillStyle=g.strokeStyle="#000";rim(g,y);dots(g,s,y+M);await (n===1?sleep(16):now())}
+      if(names)label(g,said(L[j]),y+W+22);if(n>1)say(`Figure ${j+1} of ${n}…`)}}
+  if(me!==token)return;invert(c);finished=c;$("print").disabled=busy;say(n===1?said(L[0]):manual?"Turning through the plate's own pitches.":"Read from your sound.")}
+let later;const soon=()=>{clearTimeout(later);token++;later=setTimeout(build,180)};
+/* ---------- hand tone ---------- */
+let ac,osc,gain,player;
+function audio(){ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}
+function hush(){if(osc){osc.stop();osc=null}if(player){try{player.stop()}catch{}player=null}$("hum").textContent="Sound the tone";$("hear").textContent="Hear my sound"}
+function showHz(){const f=handHz(),n=Plate.ready(shape)?nearest(f):f,close=Math.abs(Math.log2(n/f))<.025;$("hzsay").textContent=`${Math.round(f)} Hz, ${note(f)}${close?" · the plate sings":""}`;if(osc)osc.frequency.value=f}
+$("hz").oninput=()=>{manual=true;showHz();soon()};
+$("hum").onclick=()=>{if(osc){hush();return}hush();const a=audio();osc=a.createOscillator();gain=a.createGain();gain.gain.value=.08;osc.connect(gain).connect(a.destination);osc.frequency.value=handHz();osc.start();$("hum").textContent="Stop the tone"};
+$("sing").onclick=()=>{const S=singers().map(s=>s.f),f=handHz(),n=S.find(v=>v>f*1.01&&v<=2000)||S[0];$("hz").value=Math.round(1000*Math.log(n/55)/Math.log(2000/55));manual=true;showHz();soon()};
+/* ---------- your sound ---------- */
+function take(x){let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m<.003){say("That was too quiet to move any sand.",true);return}sound=x.map(v=>v/m);manual=false;build()}
+async function read(blob){say("Listening…");try{const a=await audio().decodeAudioData(await blob.arrayBuffer()),n=Math.min(Math.floor(a.duration*SR),SR*600),o=new OfflineAudioContext(1,n,SR),s=o.createBufferSource();s.buffer=a;s.connect(o.destination);s.start();take((await o.startRendering()).getChannelData(0).slice())}catch{say("I couldn't read that file. Try a WAV or MP3.",true)}}
+let mr=null;
+$("rec").onclick=async()=>{if(mr){mr.stop();return}hush();try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),bits=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>bits.push(e.data);mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());mr=null;$("rec").textContent="Record";$("rec").classList.remove("on");read(new Blob(bits))};mr.start();$("rec").textContent="Stop";$("rec").classList.add("on");say("Recording. Hum, sing or play.")}catch{say("I couldn't use the microphone. Check that this page is allowed to.",true)}};
+$("own").onchange=e=>{const f=e.target.files[0];if(f)read(f);e.target.value=""};
+$("hear").onclick=()=>{if(player){hush();return}if(!sound){say("Record or choose a sound first.");return}hush();const a=audio(),b=a.createBuffer(1,sound.length,SR);b.getChannelData(0).set(sound);player=a.createBufferSource();player.buffer=b;player.connect(a.destination);player.onended=()=>{player=null;$("hear").textContent="Hear my sound"};player.start();$("hear").textContent="Stop"};
+/* ---------- out ---------- */
+$("shake").onclick=()=>{seed++;build()};
+$("print").onclick=async()=>{if(!finished||!await ready())return;const[c,g]=cv(W,finished.height);g.drawImage(finished,0,0);const d=g.getImageData(0,0,W,c.height).data,im=blank(c.height);for(let y=0;y<c.height;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4]<128)im.b[y*48+(x>>3)]|=128>>(x&7);
+  if($("night").checked){ /* big dark areas are hard on the printer, so lift every third dot */ for(let y=0;y<im.h;y++)for(let i=0;i<48;i++)im.b[y*48+i]&=[0xDB,0x6D,0xB6][y%3]}
+  await print(im)};
+$("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
+$("save").onclick=()=>{if(!finished)return;finished.toBlob(async b=>{const f=new File([b],"chladni.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/.test(navigator.userAgent)){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}const a=el("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})};
+for(const i of["len","size","voices","amt","grain","edge","names","night"])$(i).onchange=()=>{showHz();build()};
+choices("makes",MAKES,()=>make,k=>make=k);choices("shapes",{square:"Square plate",round:"Round plate"},()=>shape,k=>shape=k);choices("plays",PLAYS,()=>play,k=>play=k);words();buttons();
+window.look=()=>{};
+setTimeout(()=>{showHz();build()},60);
+</script></body></html>
