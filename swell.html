@@ -17,33 +17,26 @@ button:hover{background:#ffffff70}button:focus-visible,select:focus-visible,inpu
 #bar label{flex:1 1 220px;max-width:440px}#say{flex:1 1 240px}
 label{display:flex;align-items:center;gap:10px;min-width:0}input[type=range]{accent-color:var(--ink);flex:1;min-width:0;height:44px}
 main{padding:24px var(--side) 60px;max-width:900px}
-section{padding-bottom:24px}
-a.file{display:inline-flex;align-items:center;min-height:48px;padding:10px 18px;border-radius:6px;background:var(--ink);color:var(--paper);font-weight:600;text-decoration:none}a.file:hover{background:#2c3538}
+h3{font-size:17px;margin:20px 0 6px;font-weight:600}
+.files{display:grid;gap:10px;max-width:420px;margin-bottom:20px}details{border-top:1.5px solid var(--line);max-width:640px}summary{min-height:52px;display:list-item;padding:13px 0;font-weight:600;cursor:pointer}summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+a.file{display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:48px;padding:10px 18px;border-radius:6px;background:var(--ink);color:var(--paper);font-weight:600;text-decoration:none}a.file span{font-weight:400;opacity:.8}a.file:hover{background:#2c3538}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.row button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:600}
 ol{margin:0;padding-left:1.4em;max-width:58ch}li{margin-bottom:8px}
 [hidden]{display:none!important}
 </style></head><body>
 <h1>3D Press</h1>
-<p class="lead">The swell is a wave-shaped stand for your scroll. Print it on a 3D printer, then wind your zine over the crest.</p>
+<p class="lead">The swell, a wave-shaped stand to wind your scroll over.</p>
 <div id="stage"><canvas id="view" tabindex="0" role="img" aria-label="The swell with your zine on it. Drag, or use the arrow keys, to turn it."></canvas></div>
 <div id="bar"><label>Wind <input type="range" id="wind" min="0" max="1000" value="0"></label><button id="drift">Let it drift</button><span id="say" class="soft" role="status" aria-live="polite">Drag the swell to turn it around.</span></div>
 <main>
-<section><h2>1. Print the little test curl</h2><p>It takes about 2 grams. Press the wide foot of a knob into it. It should click in, turn stiffly and stay where you stop.</p>
-<div class="row"><a class="file" id="curl" download>Get the test curl</a></div></section>
-<section><h2>2. Pick the grip</h2><p>Start with medium. If the test curl felt loose, pick firm. If the knob was hard to press in or turn, pick gentle. The test curl changes too, so you can try it again.</p>
-<div class="row" id="grips"><button value="gentle">Gentle</button><button value="medium">Medium</button><button value="firm">Firm</button></div></section>
-<section><h2>3. Print the swell</h2><p>One piece, about 33 grams. It is already lying the right way, and needs no supports.</p>
-<div class="row"><a class="file" id="big" download>Get the swell</a></div></section>
-<section><h2>4. Print two scroll handles</h2><p>Skip this if you already have them. About 32 grams for the pair. Push a knob onto each end of a rod.</p>
-<div class="row"><a class="file" href="3d/handles.3mf" download="scroll-handles.3mf">Get the handles</a></div></section>
-<section><h2>5. Put your scroll on</h2><ol>
-<li>In the Zine tab, choose Journey scroll, then print it.</li>
-<li>Slide each end of the print through the slit in a handle. Wind it with the art facing out.</li>
-<li>Press both handles into the dips from above, with the paper over the crest.</li>
-<li>Turn a knob, and the art slides by.</li></ol>
-<p class="soft" style="margin-top:12px">Each end needs about 30 mm of blank paper to hold on to. Journey scroll leaves 20 mm, so about 10 mm of art at each end stays tucked in. The swell is open, so keep your print out of strong light when you are done.</p></section>
-<section style="padding:0"><h2>Opening the files</h2><p>They are 3MF files for Bambu Studio on your computer. Open Zebra Press there, get the file, open it, choose your printer and PLA, then slice and print.</p>
-<p class="soft">This is a first version, and nobody has printed it yet. Start with the test curl.</p></section>
+<h2>Print it</h2><p>Start with the test curl. A knob's wide foot should click in, turn stiffly and stay where you stop.</p>
+<div class="row" id="grips" role="group" aria-label="Grip"><button value="gentle">Gentle grip</button><button value="medium">Medium grip</button><button value="firm">Firm grip</button></div>
+<div class="files"><a class="file" id="curl" download>Test curl<span>2 g</span></a><a class="file" id="big" download>The swell<span>33 g</span></a><a class="file" href="3d/handles.3mf" download="scroll-handles.3mf">Two scroll handles<span>32 g</span></a></div>
+<details><summary>How to</summary>
+<h3>Print the files</h3><ol><li>Open this tab on your computer, and get the files there. They open in Bambu Studio.</li><li>Choose your printer and PLA, then slice and print. Nothing needs supports.</li><li>Skip the handles if you already have them. If not, push a knob onto each end of a rod.</li></ol>
+<h3>Pick the grip</h3><p>If the test curl felt loose, pick firm. If the knob was hard to press in or turn, pick gentle. Print the test curl again, then print the swell in the grip that felt right.</p>
+<h3>Put your scroll on</h3><ol><li>In the Zine tab, choose Journey scroll, then print it.</li><li>Slide each end of the print through the slit in a handle. Wind it with the art facing out.</li><li>Press both handles into the dips from above, with the paper over the crest.</li><li>Turn a knob, and the art slides by.</li></ol>
+<h3>Good to know</h3><p>Each end needs about 30 mm of blank paper to hold on to. Journey scroll leaves 20 mm, so about 10 mm of art at each end stays tucked in.</p><p>The swell is open, so keep your print out of strong light when you are done.</p><p>This is a first version, and nobody has printed it yet.</p></details>
 </main>
 <script>
 "use strict";
@@ -51,7 +44,7 @@ const $=i=>document.getElementById(i),get=k=>{try{return localStorage.getItem(k)
 /* which files to hand over */
 let grip=["gentle","medium","firm"].includes(get("swell-grip"))?get("swell-grip"):"medium";
 function files(){const s=grip==="medium"?"":"-"+grip;for(const[i,f]of[["curl","test-curl"],["big","swell"]]){$(i).href=`3d/${f}${s}.3mf`;$(i).download=`${f}-${grip}.3mf`}
-  $("curl").textContent=`Get the test curl, ${grip}`;$("big").textContent=`Get the swell, ${grip}`;for(const b of $("grips").children)b.setAttribute("aria-pressed",b.value===grip)}
+  for(const b of $("grips").children)b.setAttribute("aria-pressed",b.value===grip)}
 $("grips").onclick=e=>{const b=e.target.closest("button");if(!b)return;grip=b.value;put("swell-grip",grip);files()};files();
 
 /* the picture. all sizes in mm: x along the paper, y to the back, z up */
