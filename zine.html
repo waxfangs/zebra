@@ -55,7 +55,7 @@ dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-c
 select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
 </style></head><body>
 <header><h1 class="name">Zine</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
-<p class="lead">Melt your voice, songs and loops into one long print, or a scroll that opens in your hands.</p>
+<p class="lead">Melt your voice, songs and loops into one long print, a scroll that opens in your hands, or a little folded booklet.</p>
 <div id="top"><div id="feed"><div id="slot"><canvas id="paper" role="img" aria-label="Your issue"></canvas><div id="keys" role="group" aria-label="The pieces of this issue"></div></div></div>
 <div id="bar"><span id="say" role="status" aria-live="polite"></span><button id="undo" disabled>Undo</button><button id="whole">See it whole</button></div></div>
 <main>
@@ -75,7 +75,7 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <textarea id="words" rows="5" maxlength="3000"></textarea>
 <div class="row"><label>Along <select id="side"><option value="bottom">the bottom</option><option value="top">the top</option></select></label><label>Letters <select id="face"><option value="plain">plain</option><option value="book">book</option><option value="type">typewriter</option></select></label></div></section>
 <section><h2>4. Choose how it opens</h2>
-<div class="row" id="rolls"></div><p class="soft" id="rollsay"></p><div class="row"><button id="unroll">Unroll it</button></div></section>
+<div class="row" id="rolls"></div><div class="row" id="titlebox" hidden><label>Title for the cover <input type="text" id="title" maxlength="40" autocomplete="off"></label></div><p class="soft" id="rollsay"></p><div class="row"><button id="unroll">Unroll it</button></div></section>
 <section><h2>5. Print</h2>
 <div class="row"><button id="print" class="main" disabled>Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="keepit">Keep this issue</button></div>
 <label class="soft"><input type="checkbox" id="rests" checked style="width:24px;height:24px;accent-color:var(--ink);flex:none"> print in short sections, with rests to keep the printer cool</label>
@@ -177,7 +177,7 @@ async function sections(im){let a=0;for(const b of $("rests").checked?cuts(im):[
 /* ---------- the pieces ---------- */
 const FORMS={swell:"Swell",braid:"Braid",opening:"Opening",ridge:"Ridge",dune:"Dune"},ALTS={bend:"Bend",mirror:"Mirror",shatter:"Shatter",echo:"Echo",bars:"Wave bars",worn:"Worn away"},JOINS={touch:"Touch",overlap:"Overlap",melt:"Melt",crash:"Crash"},ZONE={touch:26,overlap:100,melt:150,crash:130};
 const MOST=14,TALL=5900,STEP=3,LINES=46,COLS=480;
-let P=[],join="melt",roll="strip",PAD=56,poem={words:"",side:"bottom",face:"plain"},sel=-1,example=true,img,made={h:0,at:[]},past=[],nextId=1,voices=0;
+let P=[],join="melt",roll="strip",PAD=56,poem={words:"",side:"bottom",face:"plain",title:""},PANEL=360,sel=-1,example=true,img,made={h:0,at:[]},past=[],nextId=1,voices=0;
 /* what the lines need to know about a sound: how loud, how bright, and how far it has turned */
 const known=new WeakMap();
 function hear(p){let f=known.get(p.x);if(f)return f;const n=p.x.length,k=n/COLS,raw=new Float32Array(COLS),br=new Float32Array(COLS);
@@ -199,7 +199,7 @@ function place(m,U){const{p,on}=m,a=p.alt;let y=a.includes("mirror")?shape(m,Mat
   if(a.includes("bend"))y=y*(1-.3*on)+.36*on*Math.sin(m.v*6.2832+p.sd);
   if(a.includes("shatter"))y+=(hs((m.v*m.L/20|0)+p.sd)-.5)*.62*on;return y}
 /* the whole strip, left to right, black on white */
-function draw(){PAD=roll==="strip"?56:160;let sum=0;for(const p of P)sum+=p.len;const twice=roll==="breath",most=(TALL-2*PAD)/(twice?2:1),txt=setWords(most),fit=Math.min(most/Math.max(1,sum),Math.max(1,(txt?txt.need:0)/Math.max(1,sum))),T=Math.round(sum*fit)+2*PAD,[c,g]=cv(T,W),z0=ZONE[join],band=txt?txt.band:0,MID=W/2+(poem.side==="top"?band/2:-band/2),R=182-band/2;let x=PAD;made={h:T,at:[],fit,full:sum>most+1||!!txt&&txt.need>most-60,left:txt?txt.left:0};
+function draw(){PAD=roll==="strip"?56:roll==="zigzag"?24+PANEL:160;let sum=0;for(const p of P)sum+=p.len;const twice=roll==="breath",zig=roll==="zigzag",most=zig?14*PANEL:(TALL-2*PAD)/(twice?2:1),even=v=>cl(2*Math.ceil(v/PANEL/2-.25),2,14),txt=zig?setPanels(even(sum)):setWords(most),inner=zig?Math.max(even(sum),txt?2*Math.ceil(txt.S.length/2):0):0,fit=zig?inner*PANEL/Math.max(1,sum):Math.min(most/Math.max(1,sum),Math.max(1,(txt?txt.need:0)/Math.max(1,sum))),T=Math.round(sum*fit)+2*PAD,[c,g]=cv(T,W),z0=ZONE[join],band=txt?txt.band:0,MID=W/2+(poem.side==="top"?band/2:-band/2),R=182-band/2;let x=PAD;made={h:T,at:[],fit,full:zig?inner===14:sum>most+1||!!txt&&txt.need>most-60,left:txt?txt.left:0,panels:zig?inner+2:0};
   for(const p of P){p.at=x;p.L=p.len*fit;made.at.push([x,p.L]);x+=p.L}
   const end=T-PAD,pinch=x=>sm((x-PAD+6)/150)*sm((end+6-x)/150),Y=(x,y)=>MID+Math.tanh(y*1.12)/.807*R*pinch(x),cols=[];
   for(let x=PAD,i=0;x<=end;x+=STEP){while(i<P.length-1&&x>=P[i].at+P[i].L)i++;const p=P[i],m=moment(p,x,p.L);let a=m,b=null,t=0,j=i,edge=0;
@@ -217,7 +217,7 @@ function draw(){PAD=roll==="strip"?56:160;let sum=0;for(const p of P)sum+=p.len;
   for(const p of P){if(p.alt.includes("echo"))for(let n=0;n<14;n++){const U=n/13*2-1,a=.1+.2*hs(n+p.sd),b=.7+.2*hs(n*2+p.sd);g.beginPath();let f=true;for(let v=a;v<b;v+=STEP/p.L){const x=p.at+v*p.L,m=moment(p,x,p.L),y=Y(x,place(m,U)*.7+(hs(p.sd)>.5?.34:-.34));f?g.moveTo(x,y):g.lineTo(x,y);f=false}g.lineWidth=1.5;g.stroke()}
     if(p.alt.includes("bars")){const f=hear(p);for(let q=20;q<p.L-20;q+=9){const v=q/p.L,h=Math.pow(pick_(f.t,v),1.2)*(.5+.5*p.g)*150*R/182*sm(v*6)*sm((1-v)*6)*pinch(p.at+q);if(h<5)continue;const x=p.at+q;g.fillStyle="#fff";g.fillRect(x-4.5,MID-h-4,9,2*h+8);g.fillStyle="#000";g.fillRect(x-2,MID-h,4,2*h)}}}
   /* a journey is read from right to left. a breath starts in the middle, with the same sound backward on the left */
-  let F=c,L=T;if(roll!=="strip"){const mid=twice?T-PAD:0;L=twice?2*mid:T;const[d,q]=cv(L,W);if(twice)q.drawImage(c,PAD,0,mid,W,mid,0,mid,W);q.translate(twice?mid:L,0);q.scale(-1,1);q.drawImage(c,twice?PAD:0,0,twice?mid:T,W,0,0,twice?mid:T,W);F=d;made.mid=mid;made.at=made.at.map(([x,l])=>twice?[mid+x-PAD,l]:[T-x-l,l])}made.h=L;if(txt)putWords(F,txt,T-2*PAD,twice,L);
+  let F=c,L=T;if(roll!=="strip"&&!zig){const mid=twice?T-PAD:0;L=twice?2*mid:T;const[d,q]=cv(L,W);if(twice)q.drawImage(c,PAD,0,mid,W,mid,0,mid,W);q.translate(twice?mid:L,0);q.scale(-1,1);q.drawImage(c,twice?PAD:0,0,twice?mid:T,W,0,0,twice?mid:T,W);F=d;made.mid=mid;made.at=made.at.map(([x,l])=>twice?[mid+x-PAD,l]:[T-x-l,l])}made.h=L;if(txt)putWords(F,txt,T-2*PAD,twice,L);if(zig)covers(F,L);
   const[r,o]=cv(W,L);o.translate(W,0);o.rotate(Math.PI/2);o.drawImage(F,0,0);return gentle(fromCanvas(r,false,0))}
 /* the words. every line keeps its own reading direction, and the lines follow the sound along the paper */
 const FACES={plain:'600 #px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif',book:'600 #px Georgia,"Noto Serif",serif',type:'700 #px "Courier New",Courier,monospace'},ruler=document.createElement("canvas").getContext("2d");
@@ -225,23 +225,36 @@ function setWords(most){const all=poem.words.split("\n").map(s=>s.replace(/\s+/g
   const lay=(L,rows,size)=>{const font=FACES[poem.face].replace("#",size),S=[];ruler.font=font;for(let i=0;i<L.length;i+=rows){const l=L.slice(i,i+rows);S.push({l,w:Math.max(...l.map(s=>ruler.measureText(s).width))})}return{S,rows,size,font,left:0,band:rows*size*1.22+14,need:S.reduce((a,s)=>a+s.w,0)+S.length*size*1.6}};
   for(const[a,b]of[[1,32],[1,26],[2,28],[2,23]]){const t=lay(all,a,b);if(t.need<=most)return t}
   let n=all.length;while(n>1&&lay(all.slice(0,n),2,23).need>most)n--;const t=lay(all.slice(0,n),2,23);if(t.need>most&&n===1)return null;t.left=all.length-n;return t}
-function putWords(c,t,room,twice,L){const g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.font=t.font;g.fillStyle="#000";g.textAlign="center";g.textBaseline="alphabetic";const gap=(room-t.S.reduce((a,s)=>a+s.w,0))/t.S.length;let x=gap/2;
+/* a zigzag gives each panel its own words, so none lands on a crease */
+function setPanels(base){const all=poem.words.split("\n").map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean);if(!all.length)return null;let keep=null;
+  for(const[rows,size]of[[2,29],[3,26],[3,22],[4,19]]){const font=FACES[poem.face].replace("#",size),S=[];ruler.font=font;let now=null;
+    for(const line of all){const R=wrap_(ruler,line,PANEL-36);if(!now||now.l.length+R.length>rows)S.push(now={l:[],n:0});for(const r of R){if(now.l.length>=rows)S.push(now={l:[],n:0});now.l.push(r)}now.n++}
+    keep={S,size,font,left:0,need:0,band:Math.max(...S.map(p=>p.l.length))*size*1.22+14};if(S.length<=base||S.length<=14&&rows>2)return keep}
+  if(keep.S.length>14)keep.left=keep.S.splice(14).reduce((a,p)=>a+p.n,0)||1;return keep}
+function wrap_(g,t,w){const n=fill_(g,t,w).length;let k=w;while(n>1&&k>60&&fill_(g,t,k-8).length===n&&fill_(g,t,k-8).every(r=>g.measureText(r).width<=w))k-=8;return fill_(g,t,k)}
+function fill_(g,t,w){const R=[];for(const q of t.split(" ")){const n=R.length?R[R.length-1]+" "+q:q;if(R.length&&g.measureText(n).width<=w)R[R.length-1]=n;else R.push(q)}return R}
+/* front and back covers, dashed lines to cut on, and a small mark at each fold */
+function covers(c,L){const g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.fillStyle="#000";const e=hear(P[0]).t,glyph=(x,y,w,h)=>{const n=Math.floor(w/9);for(let i=0;i<n;i++){const v=(i+.5)/n,q=Math.max(2,pick_(e,v)*h*sm(v*6)*sm((1-v)*6));g.fillRect(x-w/2+i*9,y-q,3,2*q)}},x=24+PANEL/2,t=poem.title.trim();
+  if(t){let z=54,R;do{z-=2;g.font=FACES[poem.face].replace("#",z);R=wrap_(g,t,PANEL-60)}while(z>22&&(R.length*z*1.15>190||R.some(r=>g.measureText(r).width>PANEL-60)));g.textAlign="center";g.textBaseline="alphabetic";R.forEach((r,i)=>g.fillText(r,x,146-(R.length-1)*z*.575+i*z*1.15+z*.3,PANEL-50));glyph(x,296,170,34)}else glyph(x,W/2,250,120);glyph(L-24-PANEL/2,W/2,90,22);
+  for(const q of[22,L-24])for(let y=0;y<W;y+=16)g.fillRect(q,y,2,8);for(let q=24+PANEL;q<L-30;q+=PANEL)for(const y of[0,W-14]){g.fillStyle="#fff";g.fillRect(q-5,y,10,14);g.fillStyle="#000";g.fillRect(q-1,y,2,12)}}
+function putWords(c,t,room,twice,L){if(roll==="zigzag"){const g=c.getContext("2d"),m=made.panels-2;g.setTransform(1,0,0,1,0,0);g.font=t.font;g.fillStyle="#000";g.textAlign="center";g.textBaseline="alphabetic";t.S.forEach((p,i)=>{const x=PAD+(Math.floor((i+.5)*m/t.S.length)+.5)*PANEL;p.l.forEach((w,k)=>g.fillText(w,x,(poem.side==="top"?6:W-t.band+8)+(k+.82)*t.size*1.22-t.size*.12,PANEL-24))});return}
+  const g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.font=t.font;g.fillStyle="#000";g.textAlign="center";g.textBaseline="alphabetic";const gap=(room-t.S.reduce((a,s)=>a+s.w,0))/t.S.length;let x=gap/2;
   for(const s of t.S){const m=x+s.w/2,at=roll==="strip"?[PAD+m]:roll==="journey"?[L-PAD-m]:[made.mid+m,made.mid-m];x+=s.w+gap;s.l.forEach((w,i)=>{const y=(poem.side==="top"?6:W-t.band+8)+(i+.82)*t.size*1.22-t.size*.12;for(const q of at)g.fillText(w,q,y)})}}
 /* solid black is the hardest thing for a small printer. keep every edge, and open up the insides */
-function gentle(im){const s=im.b,o=s.slice(),on=(x,y)=>s[y*48+(x>>3)]&(128>>(x&7));for(let y=2;y<im.h-2;y++)for(let i=0;i<48;i++){if(!s[y*48+i])continue;for(let x=Math.max(2,i*8);x<Math.min(W-2,i*8+8);x++)if((x+y*2)%4<2&&(x+y)%2===0||(x+2*y)%5===0)if(on(x,y)&&on(x-2,y)&&on(x+2,y)&&on(x,y-2)&&on(x,y+2)&&on(x-1,y-1)&&on(x+1,y+1)&&on(x+1,y-1)&&on(x-1,y+1))o[y*48+i]&=~(128>>(x&7))}for(let y=0;y<im.h;y++){let n=0;for(let i=0;i<48;i++){let v=o[y*48+i];while(v){n++;v&=v-1}}if(n<=190)continue;const f=[];for(let x=3;x<W-3;x++)if(on(x-3,y)&&on(x+3,y)&&on(x,y)&&o[y*48+(x>>3)]&(128>>(x&7))&&(x+y)%2===0)f.push(x);const cut=Math.min(f.length,n-190);for(let k=0;k<cut;k++){const x=f[k*f.length/cut|0];o[y*48+(x>>3)]&=~(128>>(x&7))}}
+function gentle(im){const s=im.b,o=s.slice(),on=(x,y)=>s[y*48+(x>>3)]&(128>>(x&7));const cover=roll==="zigzag"?24+PANEL:2;for(let y=cover;y<im.h-2;y++)for(let i=0;i<48;i++){if(!s[y*48+i])continue;for(let x=Math.max(2,i*8);x<Math.min(W-2,i*8+8);x++)if((x+y*2)%4<2&&(x+y)%2===0||(x+2*y)%5===0)if(on(x,y)&&on(x-2,y)&&on(x+2,y)&&on(x,y-2)&&on(x,y+2)&&on(x-1,y-1)&&on(x+1,y+1)&&on(x+1,y-1)&&on(x-1,y+1))o[y*48+i]&=~(128>>(x&7))}for(let y=0;y<im.h;y++){let n=0;for(let i=0;i<48;i++){let v=o[y*48+i];while(v){n++;v&=v-1}}if(n<=190)continue;const f=[];for(let x=3;x<W-3;x++)if(on(x-3,y)&&on(x+3,y)&&on(x,y)&&o[y*48+(x>>3)]&(128>>(x&7))&&(x+y)%2===0)f.push(x);const cut=Math.min(f.length,n-190);for(let k=0;k<cut;k++){const x=f[k*f.length/cut|0];o[y*48+(x>>3)]&=~(128>>(x&7))}}
   im.b=o;return im}
 /* ---------- on the page ---------- */
 let queued=0;function soon(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;if(!busy)show()})}
 function show(){img=draw();paint();keys()}
-function keys(){const K=$("keys"),s=$("paper").getBoundingClientRect().height/W;K.style.width=made.h*s+"px";K.style.flexDirection=roll==="journey"?"row-reverse":"row";K.style.paddingLeft=(roll==="breath"?made.mid:roll==="strip"?PAD:0)*s+"px";K.style.paddingRight=roll==="journey"?PAD*s+"px":0;while(K.children.length>P.length)K.lastChild.remove();P.forEach((p,i)=>{let b=K.children[i];if(!b){b=el("button");b.onclick=()=>choose(sel===[...K.children].indexOf(b)?-1:[...K.children].indexOf(b));K.append(b)}b.textContent=`${i+1} ${p.name}${p.lock?", locked":""}`;b.style.width=Math.max(20,p.L*s-3)+"px";b.setAttribute("aria-pressed",i===sel)})}
+function keys(){const K=$("keys"),s=$("paper").getBoundingClientRect().height/W;K.style.width=made.h*s+"px";K.style.flexDirection=roll==="journey"?"row-reverse":"row";K.style.paddingLeft=(roll==="breath"?made.mid:roll==="strip"||roll==="zigzag"?PAD:0)*s+"px";K.style.paddingRight=roll==="journey"?PAD*s+"px":0;while(K.children.length>P.length)K.lastChild.remove();P.forEach((p,i)=>{let b=K.children[i];if(!b){b=el("button");b.onclick=()=>choose(sel===[...K.children].indexOf(b)?-1:[...K.children].indexOf(b));K.append(b)}b.textContent=`${i+1} ${p.name}${p.lock?", locked":""}`;b.style.width=Math.max(20,p.L*s-3)+"px";b.setAttribute("aria-pressed",i===sel)})}
 function panel(){const p=P[sel];$("piece").hidden=!p;if(!p)return;$("pname").textContent=`${sel+1}. ${p.name}`;for(const b of $("forms").children)b.setAttribute("aria-pressed",b.value===p.form);for(const b of $("alts").children)b.setAttribute("aria-pressed",p.alt.includes(b.value));$("len").value=p.len;$("wt").value=p.wt;$("lock").setAttribute("aria-pressed",p.lock);$("lock").textContent=p.lock?"Locked":"Lock";$("up").disabled=sel===0;$("dn").disabled=sel===P.length-1}
-function marks(){for(const b of $("joins").children)b.setAttribute("aria-pressed",b.value===join);for(const b of $("rolls").children)b.setAttribute("aria-pressed",b.value===roll);$("rollsay").textContent=ROLLS[roll][1];$("unroll").hidden=roll==="strip";$("undo").disabled=!past.length;buttons()}
+function marks(){for(const b of $("joins").children)b.setAttribute("aria-pressed",b.value===join);for(const b of $("rolls").children)b.setAttribute("aria-pressed",b.value===roll);$("rollsay").textContent=ROLLS[roll][1];$("unroll").hidden=roll==="strip";$("unroll").textContent=roll==="zigzag"?"Fold it open":"Unroll it";$("titlebox").hidden=roll!=="zigzag";$("undo").disabled=!past.length;buttons()}
 function choose(i){sel=i;panel();keys();if(i>=0){const F=$("feed"),b=$("keys").children[i];F.scrollTo({left:b.offsetLeft-(F.clientWidth-b.offsetWidth)/2,behavior:calm()?"auto":"smooth"});document.documentElement.style.setProperty("--top",(getComputedStyle($("top")).position==="sticky"?$("top").offsetHeight:0)+"px");$("piece").scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"})}}
 const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,inches=()=>`${(made.h/203).toFixed(0)} inches of paper`;
-function tell(t){say((t?t+" ":"")+(P.length?inches()+(made.full?", the longest one print can be":""):"")+"."+(made.left?` The last ${made.left===1?"line of words":made.left+" lines of words"} didn't fit.`:""))}
+function tell(t){say((t?t+" ":"")+(P.length?(made.panels?made.panels+" panels, ":"")+inches()+(made.full?", the longest one print can be":""):"")+"."+(made.left?` The last ${made.left===1?"line of words":made.left+" lines of words"} didn't fit.`:""))}
 /* undo keeps the arrangement. the sounds themselves are shared, not copied */
 const shot=()=>({P:P.map(p=>({...p,alt:[...p.alt]})),join,roll,poem:{...poem},example});
-const setPoem=q=>{poem={words:"",side:"bottom",face:"plain",...q};for(const k in poem)if($(k).value!==poem[k])$(k).value=poem[k]};
+const setPoem=q=>{poem={words:"",side:"bottom",face:"plain",title:"",...q};for(const k in poem)if($(k).value!==poem[k])$(k).value=poem[k]};
 function mark(){past.push(shot());if(past.length>40)past.shift()}
 function after(t){panel();marks();show();tell(t);keepNow()}
 function change(f,t){if(busy)return;stop();mark();f();after(t)}
@@ -285,10 +298,10 @@ async function play(L,b){if(playing)return stop();AC=AC||new AudioContext();awai
 $("hear").onclick=()=>P.length&&play(P,"hear");$("hear1").onclick=()=>P[sel]&&play([P[sel]],"hear1");
 /* ---------- controls ---------- */
 const fill=(box,O,f)=>{for(const k in O){const b=el("button",O[k]);b.value=k;b.onclick=()=>f(k);$(box).append(b)}};
-fill("forms",FORMS,k=>change(()=>P[sel].form=k));fill("alts",ALTS,k=>change(()=>{const p=P[sel];p.alt=p.alt.includes(k)?p.alt.filter(a=>a!==k):[...p.alt,k]}));{let live=false,wait=0;const end=()=>{clearTimeout(wait);if(live){live=false;after()}};$("words").oninput=()=>{if(busy){$("words").value=poem.words;return}if(!live){mark();live=true}poem.words=$("words").value;clearTimeout(wait);wait=setTimeout(end,500)};$("words").onblur=end}
+fill("forms",FORMS,k=>change(()=>P[sel].form=k));fill("alts",ALTS,k=>change(()=>{const p=P[sel];p.alt=p.alt.includes(k)?p.alt.filter(a=>a!==k):[...p.alt,k]}));for(const k of["words","title"]){let live=false,wait=0;const end=()=>{clearTimeout(wait);if(live){live=false;after()}};$(k).oninput=()=>{if(busy){$(k).value=poem[k];return}if(!live){mark();live=true}poem[k]=$(k).value;clearTimeout(wait);wait=setTimeout(end,500)};$(k).onblur=end}
 for(const k of["side","face"])$(k).onchange=()=>{if(busy){$(k).value=poem[k];return}change(()=>poem[k]=$(k).value)};
-const ROLLS={strip:["Flat strip","One long print, left to right."],journey:["Journey scroll","Read from right to left, a stretch at a time, like a Japanese emaki. The ends stay blank for the handles."],breath:["Breath scroll","Opens from the middle. The sound runs forward on the right and backward on the left, so it uses twice the paper."]};
-fill("rolls",{strip:"Flat strip",journey:"Journey scroll",breath:"Breath scroll"},k=>{change(()=>roll=k);home()});fill("joins",JOINS,k=>change(()=>join=k));
+const ROLLS={strip:["Flat strip","One long print, left to right."],journey:["Journey scroll","Read from right to left, a stretch at a time, like a Japanese emaki. The ends stay blank for the handles."],breath:["Breath scroll","Opens from the middle. The sound runs forward on the right and backward on the left, so it uses twice the paper."],zigzag:["Zigzag booklet","A little book with a front and back cover. Cut on the dashed lines, then fold at each small mark, back and forth like a fan, with the cover facing out."]};
+fill("rolls",{strip:"Flat strip",journey:"Journey scroll",breath:"Breath scroll",zigzag:"Zigzag booklet"},k=>{change(()=>roll=k);home()});fill("joins",JOINS,k=>change(()=>join=k));
 for(const k of["len","wt"]){let live=false;$(k).oninput=()=>{if(busy||!P[sel])return;if(!live){mark();live=true}P[sel][k]=+$(k).value;soon()};$(k).onchange=()=>{if(live&&!busy){live=false;after()}}}
 const move=d=>change(()=>{const j=sel+d;[P[sel],P[j]]=[P[j],P[sel]];sel=j});$("up").onclick=()=>{move(-1);choose(sel)};$("dn").onclick=()=>{move(1);choose(sel)};
 $("lock").onclick=()=>change(()=>P[sel].lock=!P[sel].lock);$("done").onclick=()=>choose(-1);
@@ -299,22 +312,24 @@ $("whole").onclick=()=>{if(!img)return;const C=$("page"),src=$("paper"),n=Math.m
 /* ---------- the scroll, to pull open before it is printed ---------- */
 const S={o:0,v:0,on:false,drift:false,down:null,t:0,raf:0};
 function scrollDraw(){const c=$("roll"),g=c.getContext("2d"),src=$("paper"),T=made.h,K=.373,PH=W*K+28,j=roll==="journey",len=T*K;if(c.width!==1140){c.width=1140;c.height=990}g.setTransform(3,0,0,3,0,0);g.fillStyle="#d3cab8";g.fillRect(0,0,380,330);g.translate(190,165);
-  const R=l=>Math.sqrt(180+Math.max(0,l)*.114);let q,a,b,rl,rr,h=0;
+  const R=l=>Math.sqrt(180+Math.max(0,l)*.114);if(roll==="zigzag")return zigDraw(g,src);let q,a,b,rl,rr,h=0;
   if(j){const win=125;q=T-win/K-S.o*(T-2*win/K);rl=R(q*K);rr=R(len-q*K);a=-158+rl;b=158-rr}
   else{h=S.o*(len/2-16);rl=rr=R(len/2-h);const z=Math.min(1.15,183/(h+rl*2+3));g.scale(z,z);a=-h;b=h;q=T/2}
   g.fillStyle="#fcfdfc";g.fillRect(a-rl,-PH/2,b-a+rl+rr,PH);if(b-a>1){const x0=Math.max(0,q+a/K),x1=Math.min(T,q+b/K);g.drawImage(src,x0,0,x1-x0,W,(x0-q)*K,-W*K/2,(x1-x0)*K,W*K)}g.strokeStyle="#a59d8c";g.lineWidth=.6;g.strokeRect(a,-PH/2,Math.max(0,b-a),PH);
   const e=hear(P[0]).t,pr=t=>(5+9*pick_(e,.15+t*.6))*sm((1-t)*7)*sm(t*9+.4)+1,turn=j?(T-q)*K/20:h/16;
   for(const[x,r]of[[a-rl,rl],[b+rr,rr]]){g.fillStyle="#1a1816";g.fillRect(x-5,-PH/2-8,10,PH+16);g.fillStyle="#eeeae0";g.fillRect(x-r,-PH/2,2*r,PH);g.strokeStyle="#b5ad9c";g.lineWidth=.6;g.beginPath();for(const u of[-.95,-.82,-.62,.62,.82,.95]){g.moveTo(x+u*r,-PH/2);g.lineTo(x+u*r,PH/2)}g.stroke();g.strokeStyle="#6f685b";g.strokeRect(x-r,-PH/2,2*r,PH);
     for(const d of[-1,1]){g.save();g.translate(x,d*(PH/2+6));g.scale(1,d);g.fillStyle="#1a1816";g.beginPath();for(let i=0;i<=48;i++)g.lineTo(-pr(i/48),i);for(let i=48;i>=0;i--)g.lineTo(pr(i/48),i);g.fill();g.strokeStyle="#8d8678";g.lineWidth=.7;for(let i=2;i<46;i+=3){const w=pr(i/48)*.88;g.beginPath();g.moveTo(-w,i);g.quadraticCurveTo(0,i+w*.2,w,i);g.stroke();const s=turn*(x<0?1:1)+i*.09;if(Math.cos(s)>0){g.fillStyle="#d8d1c1";g.fillRect(w*Math.sin(s)-.7,i,1.4,1.4)}}g.restore()}}}
+function zigDraw(g,src){const n=made.panels,k=.4,w=PANEL*k,open=sm(S.o/.35),c=.14+.68*open,z=Math.sqrt(1-c*c)*.3,all=n*w*c,x0=all<340?-all/2:-170-(all-340)*cl((S.o-.35)/.65,0,1),h=W*k+20;
+  for(let i=0;i<n;i++){const x=x0+i*w*c;if(x>200||x+w*c<-200)continue;g.save();g.transform(c,i%2?-z:z,0,1,x,-h/2+(i%2?z*w:0));g.fillStyle="#fcfdfc";g.fillRect(0,0,w,h);g.drawImage(src,24+i*PANEL,0,PANEL,W,0,10,w,W*k);if(i%2){g.fillStyle=`rgba(40,34,20,${.2-.1*open})`;g.fillRect(0,0,w,h)}g.strokeStyle="#8d8573";g.lineWidth=.6;g.strokeRect(0,0,w,h);g.restore()}}
 function pullTo(v){S.o=cl(v,0,1);$("pull").value=Math.round(S.o*1000);if(S.o===1&&S.drift)rest();scrollDraw()}
 function rest(){S.drift=false;S.v=0;$("drift").textContent="Let it drift"}
-const span_=()=>roll==="journey"?Math.max(60,made.h*.373-250):150;
-function tick(t){const d=Math.min(50,t-S.t);S.t=t;if(!S.down){if(S.drift)pullTo(S.o+d*.034/(roll==="journey"?span_():Math.max(100,made.h*.15)));else if(Math.abs(S.v)>.004){pullTo(S.o+S.v*d/span_());S.v*=Math.pow(.996,d)}}S.raf=S.down||S.drift||Math.abs(S.v)>.004?requestAnimationFrame(tick):0}
+const span_=()=>roll==="zigzag"?Math.max(260,made.panels*110):roll==="journey"?Math.max(60,made.h*.373-250):150;
+function tick(t){const d=Math.min(50,t-S.t);S.t=t;if(!S.down){if(S.drift)pullTo(S.o+d*.034/(roll!=="breath"?span_():Math.max(100,made.h*.15)));else if(Math.abs(S.v)>.004){pullTo(S.o+S.v*d/span_());S.v*=Math.pow(.996,d)}}S.raf=S.down||S.drift||Math.abs(S.v)>.004?requestAnimationFrame(tick):0}
 const run=()=>{if(!S.raf){S.t=performance.now();S.raf=requestAnimationFrame(tick)}};
-$("unroll").onclick=()=>{rest();$("sname").textContent=ROLLS[roll][0];$("show").textContent=roll==="journey"?"Drag the paper to the right.":"Drag outward from the middle.";$("scroll").showModal();pullTo(0)};
+$("unroll").onclick=()=>{rest();$("sname").textContent=ROLLS[roll][0];$("show").textContent=roll==="journey"?"Drag the paper to the right.":roll==="zigzag"?"Drag the paper to the left.":"Drag outward from the middle.";$("pull").parentNode.firstChild.data=roll==="zigzag"?"Open ":"Unroll ";$("scroll").showModal();pullTo(0)};
 $("sshut").onclick=()=>$("scroll").close();$("scroll").onclose=()=>{rest();S.down=null};$("pull").oninput=e=>{rest();pullTo(e.target.value/1000)};
 $("drift").onclick=()=>{if(S.drift)return rest();if(S.o>=1)pullTo(0);S.v=0;S.drift=true;$("drift").textContent="Hold still";run()};
-$("roll").onpointerdown=e=>{rest();const r=$("roll").getBoundingClientRect();S.down={x:e.clientX,t:performance.now(),k:380/r.width,s:roll==="breath"&&e.clientX<r.left+r.width/2?-1:1};$("roll").setPointerCapture(e.pointerId);run()};
+$("roll").onpointerdown=e=>{rest();const r=$("roll").getBoundingClientRect();S.down={x:e.clientX,t:performance.now(),k:380/r.width,s:roll==="zigzag"||roll==="breath"&&e.clientX<r.left+r.width/2?-1:1};$("roll").setPointerCapture(e.pointerId);run()};
 $("roll").onpointermove=e=>{if(!S.down)return;const n=performance.now(),d=(e.clientX-S.down.x)*S.down.k*S.down.s;S.v=S.v*.6+.4*d/Math.max(8,n-S.down.t);S.down.x=e.clientX;S.down.t=n;pullTo(S.o+d/span_())};
 $("roll").onpointerup=$("roll").onpointercancel=()=>{if(calm()||S.down&&performance.now()-S.down.t>120)S.v=0;S.down=null};
 /* ---------- keeping things on this device ---------- */
