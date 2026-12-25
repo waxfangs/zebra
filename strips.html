@@ -187,6 +187,6 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(busy)return
 ["len","melt","dots","turn","long"].forEach(i=>$(i).onchange=refresh);["bri","size","text"].forEach(i=>$(i).oninput=refresh);
 $("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=await createImageBitmap(f);refresh();buttons()}catch{say("I can't open that kind of picture. Try a JPG or PNG.",true)}};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
-$("print").onclick=async()=>{if(await ready())print(img,true)};$("hello").onclick=async()=>await ready()&&print(words("hello, zebra",48,false),false);
+$("print").onclick=async()=>{if(await ready())print(img,true)};$("hello").onclick=async()=>await ready()&&print(words("hello, neume",48,false),false);
 list();refresh();buttons();
 </script></body></html>
