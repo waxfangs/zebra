@@ -63,7 +63,7 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <header><h1 class="name">Chladni</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
 <p class="lead">Sand on a metal plate, shaken by your sound. It gathers where the plate stays still.</p>
 <div id="top"><div id="feed"><canvas id="paper" width="384" height="384" role="img" aria-label="Sand figure"></canvas></div>
-<div id="bar"><span id="say" role="status" aria-live="polite">Waking the plate…</span><button id="shake">Shake</button><button id="print" class="main" disabled>Print</button><button id="save">Save picture</button></div></div>
+<div id="bar"><span id="say" role="status" aria-live="polite">Waking the plate…</span><button id="shake">Shake</button><button id="print" class="main" disabled>Print</button><button id="save">Save picture</button><button id="towall">Make it a poster or banner</button></div></div>
 <main>
 <section><h2>1. Your sound</h2>
 <div class="row"><button id="rec" class="main">Record</button><label class="file">Choose a song<input type="file" id="own" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="hear">Hear my sound</button></div>
@@ -71,7 +71,7 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <div class="row"><input type="range" id="hz" min="0" max="1000" value="560" aria-label="tone"><span id="hzsay"></span></div>
 <div class="row"><button id="hum">Sound the tone</button><button id="sing">Next singing spot</button></div></section>
 <section><h2>2. What to make</h2>
-<div class="row" id="makes"></div><div class="row" id="lenbox" hidden><label>Length <select id="len"><option value="3">short</option><option value="6" selected>medium</option><option value="12">long</option></select></label></div>
+<div class="row" id="makes"></div><div class="row" id="lenbox" hidden><label>Length <select id="len"><option value="2">2 figures, about 4 inches</option><option value="3">3 figures, about 6 inches</option><option value="6" selected>6 figures, about 12 inches</option><option value="12">12 figures, about 24 inches</option></select></label></div>
 <p class="soft" id="makesay"></p></section>
 <section><h2>3. The plate</h2>
 <div class="row" id="shapes"></div>
@@ -237,9 +237,12 @@ $("own").onchange=e=>{const f=e.target.files[0];if(f)read(f);e.target.value=""};
 $("hear").onclick=()=>{if(player){hush();return}if(!sound){say("Record or choose a sound first.");return}hush();const a=audio(),b=a.createBuffer(1,sound.length,SR);b.getChannelData(0).set(sound);player=a.createBufferSource();player.buffer=b;player.connect(a.destination);player.onended=()=>{player=null;$("hear").textContent="Hear my sound"};player.start();$("hear").textContent="Stop"};
 /* ---------- out ---------- */
 $("shake").onclick=()=>{seed++;build()};
-$("print").onclick=async()=>{if(!finished||!await ready())return;const[c,g]=cv(W,finished.height);g.drawImage(finished,0,0);const d=g.getImageData(0,0,W,c.height).data,im=blank(c.height);for(let y=0;y<c.height;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4]<128)im.b[y*48+(x>>3)]|=128>>(x&7);
+const pack=()=>{const[c,g]=cv(W,finished.height);g.drawImage(finished,0,0);const d=g.getImageData(0,0,W,c.height).data,im=blank(c.height);for(let y=0;y<c.height;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4]<128)im.b[y*48+(x>>3)]|=128>>(x&7);return im};
+$("print").onclick=async()=>{if(!finished||!await ready())return;const im=pack();
   if($("night").checked){ /* big dark areas are hard on the printer, so lift every third dot */ for(let y=0;y<im.h;y++)for(let i=0;i<48;i++)im.b[y*48+i]&=[0xDB,0x6D,0xB6][y%3]}
   await print(im)};
+$("towall").onclick=()=>{try{localStorage.setItem("wall-from","chladni")}catch{}if(!busy&&parent!==window&&parent.open_)parent.open_("wall")};
+window.poster=async()=>{for(let i=0;i<300&&!finished;i++)await sleep(100);return{name:"chladni",im:finished&&pack(),unit:make==="melt"?0:W+($("names").checked?36:0),empty:!finished}};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
 $("save").onclick=()=>{if(!finished)return;finished.toBlob(async b=>{const f=new File([b],"chladni.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/.test(navigator.userAgent)){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}const a=el("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})};
 for(const i of["len","size","voices","amt","grain","edge","names","night"])$(i).onchange=()=>{showHz();build()};

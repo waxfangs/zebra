@@ -53,25 +53,29 @@ dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-c
 .lead{margin:0;padding:6px clamp(16px,4vw,48px) 14px;color:var(--ink)}
 .pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
 select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin:0 0 14px}.sizes button{text-align:left;padding:9px 12px}.sizes b,.sizes span{display:block}.sizes span{font-size:15px;line-height:1.25;opacity:.8}.num{font:inherit;width:6em;padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
 </style></head><body>
 <header><h1 class="name">Words</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
 <p class="lead">Type something, add a sound, and the letters are drawn out of it.</p>
 <div id="top"><div id="feed"><div id="slot"><canvas id="paper" role="img" aria-label="Your words, drawn from your sound" style="cursor:default"></canvas></div></div>
 <div id="bar"><span id="say" role="status" aria-live="polite"></span></div></div>
 <main>
-<section><h2>1. Your words</h2><label for="text" class="soft">Press enter to start another line. Up to four lines.</label>
+<section><h2>1. Your words</h2><label for="text" class="soft">Press enter where you want a new line, or let the size decide.</label>
 <textarea id="text" rows="2" maxlength="160" autocapitalize="characters"></textarea></section>
 <section><h2>2. Your sound</h2>
 <div class="row"><button id="rec" class="main">Record</button><label class="pickfile">Choose a song or loop<input type="file" id="own" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="play">Hear it</button></div>
 <p class="soft" id="which"></p></section>
-<section><h2>3. How they meet</h2>
+<section><h2>3. Pick a size</h2><div id="sizes" class="sizes"></div>
+<input type="hidden" id="size"><div class="row" id="ownbox" hidden><label>Length <input type="number" id="own_" min="1" max="29" step="any" inputmode="decimal" class="num"> inches</label></div>
+<div class="row"><label><input type="checkbox" id="cut" style="width:24px;height:24px;accent-color:var(--ink)"> dashed lines to cut along</label></div></section>
+<section><h2>4. How they meet</h2>
 <div class="row"><button id="luck" class="main">Surprise me</button><button id="back" disabled>Undo</button></div>
 <div class="row"><label>Letter thickness <input type="range" id="fat" min="30" max="150" step="5"></label><label>How much the sound swells them <input type="range" id="swell" min="0" max="100" step="5"></label></div>
 <div class="row"><label>Weave <input type="range" id="weave" min="0" max="100" step="5"></label><label>Lines in each letter <input type="range" id="many" min="7" max="31" step="2"></label></div>
 <div class="row"><label>Line thickness <select id="pen"><option value="1.4">fine</option><option value="1.7">medium</option><option value="2.4">bold</option></select></label><label>Space between letters <input type="range" id="gap" min="0" max="100" step="5"></label></div>
 <div class="row"><label><input type="checkbox" id="night" style="width:24px;height:24px;accent-color:var(--ink)"> white on black</label></div></section>
-<section><h2>4. Print or save</h2>
-<div class="row"><button id="print" class="main">Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="big">Save a big one, for signs</button></div>
+<section><h2>5. Print or save</h2>
+<div class="row"><button id="print" class="main">Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button></div>
 <label class="soft"><input type="checkbox" id="rests" checked style="width:24px;height:24px;accent-color:var(--ink);flex:none"> print in short sections, with rests to keep the printer cool</label>
 <p class="soft">Everything stays on this device. Nothing is uploaded.</p></section>
 </main>
@@ -98,7 +102,7 @@ const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{
 let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
 function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
 let tried=false;const ready=async()=>{if(!out&&!busy)await connect(false);return !!out&&!busy};
-function buttons(){$("all").hidden=!!out||!tried;const on=!!out&&!busy;$("print").disabled=$("save").disabled=$("big").disabled=busy||!img;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+function buttons(){$("all").hidden=!!out||!tried;const on=!!out&&!busy;$("print").disabled=$("save").disabled=busy||!img;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
 const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
 function onCredit(e){const b=bytes(e.target.value);
   if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
@@ -195,21 +199,30 @@ function stroke(g,S,t0,t1,w0,N,o,ph){const{p,L}=S,n=p.length,step=L/(n-1);let X=
   g.lineJoin="round";g.lineCap="round";for(let j=0;j<N;j++){const U=j/(N-1)*2-1;g.beginPath();for(let i=0;i<n;i++){const w=W[i],m=o.weave*(.5+.5*Math.sin(tw[i]*.45+ph)),pin=Math.min(1,W[i]/(w0*.5));const off=cl(w*((1-m)*U+m*Math.sin(U*Math.PI*.95+.9*Math.sin(tw[i]))),-w,w)+w0*.08*Math.sin(tw[i]*1.3)*pin*o.swell,x=X[i]-ty[i]*off,y=Y[i]+tx[i]*off;i?g.lineTo(x,y):g.moveTo(x,y)}g.lineWidth=o.pen*(j%4?1:1.6);g.stroke()}return a+.7}
 let missed="";
 function lines(){missed="";const t=$("text").value.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/[\u2764\u2661]\ufe0f?/g,"\u2665");
-  return t.split("\n").map(r=>[...r.replace(/\s+/g," ").trim()].filter(c=>c===" "||A[c]||(missed.includes(c)||(missed+=c),false)).join("").trim()).filter(Boolean).slice(0,4)}
-function plan(){const R=lines();if(!R.length)return null;const n=R.length,v=k=>+$(k).value,fat=v("fat")/100,o={swell:v("swell")/100,weave:v("weave")/100,pen:0,spin:n>1?1+.35*(n-1):1};
-  const over=.128*fat,lead=n>1?.16+over*1.5:0;let cap=(W-14)/(n+(n-1)*lead+2*over*1.12);const space=.42,gap=.1+over*1.05+v("gap")/100*.5,wide=r=>[...r].reduce((a,c)=>a+(c===" "?space:A[c][0]+gap+(LOOSE[c]||0)),0)-gap;
-  const most=Math.max(...R.map(wide)),pad=.5*over+.16;let small=false;if((most+2*pad)*cap>TALL){cap=TALL/(most+2*pad);small=true}
-  o.pen=+$("pen").value*Math.min(1,.55+.45*cap/280);
-  return{R,n,o,cap,over,lead,space,gap,wide,most,pad,small,T:Math.max(240,Math.ceil((most+2*pad)*cap)),N:Math.max(4,Math.round(v("many")*Math.min(1,1.05*cap/300)))}}
-function render(k){const q=plan();if(!q)return null;const{R,n,o,cap,lead,space,gap,wide,N,T}=q,[c,g]=cv(Math.round(T*k),W*k),night=$("night").checked;g.scale(k,k);if(night){g.fillStyle="#000";g.fillRect(0,0,T,W);g.strokeStyle="#fff"}else g.strokeStyle="#000";
-  const J=[];let y=(W-cap*(n+(n-1)*lead))/2;for(const r of R){let x=(T-wide(r)*cap)/2;for(const ch of r){if(ch===" "){x+=space*cap;continue}for(const s of A[ch][1])J.push(even(s.flatMap(z=>bez(z.map(([a,b])=>[x+a*cap,y+b*cap])))));x+=(A[ch][0]+gap+(LOOSE[ch]||0))*cap}y+=(1+lead)*cap}
-  let all=0,d=0,ph=seed;for(const j of J)all+=j.L;for(const j of J){ph=stroke(g,j,d/all,(d+j.L)/all,Math.min(q.over*cap,j.L*.3+4),N,o,ph);d+=j.L}return{c,q}}
+  return t.split("\n").map(r=>[...r.replace(/\s+/g," ").trim()].filter(c=>c===" "||A[c]||(missed.includes(c)||(missed+=c),false)).join("").trim()).filter(Boolean).slice(0,6)}
+/* fit the words into w by h. with no w, one natural line each, as long as it needs.
+   with a w, find the line breaks that make the biggest letters, then widen or narrow them a little to fill it */
+const LEAN=.72,WIDE=1.6;
+function plan(w,h=W,fine=1){const R0=lines();if(!R0.length)return null;const v=k=>+$(k).value,fat=v("fat")/100,over=.128*fat,space=.42,gap=.1+over*1.05+v("gap")/100*.5,pad=.5*over+.16,lead0=.16+over*1.5,
+  parts=r=>{let g=0,s=-gap;for(const c of r)if(c===" ")s+=space;else{g+=A[c][0];s+=gap+(LOOSE[c]||0)}return[g,s]},hold=n=>(h*.963)/(n+(n-1)*lead0+2*over*1.12);
+  const fit=R=>{const Q=R.map(parts),c=hold(R.length);if(!w)return Math.min(c,TALL/(Math.max(...Q.map(q=>q[0]+q[1]))+2*pad));return Math.min(c,...Q.map(q=>w/(q[0]*LEAN+q[1]+2*pad)))};
+  let R=R0,cap=fit(R0);if(w&&R0.length===1){const T=R0[0].split(" "),n=T.length;for(let i=0;i<n;i++)for(let j=i;j<n;j++){const m=T.slice(i,j+1).join(" ").length,o=[];for(const t of T)if(o.length&&(o[o.length-1]+" "+t).length<=m)o[o.length-1]+=" "+t;else o.push(t);if(o.length>8)continue;const c=fit(o);if(c>cap*1.02){cap=c;R=o}}}
+  const n=R.length,Q=R.map(parts);let sx=1,sy=1,more=0,lead=n>1?lead0:0;if(w){const room=w/cap-2*pad;sx=cl(Math.min(...Q.map(q=>(room-q[1])/Math.max(.05,q[0]))),LEAN,WIDE);const left=Math.min(...Q.map((q,i)=>(room-q[0]*sx-q[1])/Math.max(1,R[i].length-1)));more=cl(left,0,.7);sy=cl((h*.963/cap-(n-1)*lead-2*over*1.12)/n,1,1.7);if(n>1){const used=n*sy+(n-1)*lead+2*over*1.12;lead+=Math.min(.5,Math.max(0,(h*.963/cap-used)/(n-1)))}}
+  const wide=r=>{const[g,s]=parts(r);return g*sx+s+more*(r.length-1)},most=Math.max(...R.map(wide)),k=Math.min(1,1.05*cap/300);
+  return{R,n,cap,over,lead,space,gap,wide,sx,sy,more,w:w||Math.max(240,Math.ceil((most+2*pad)*cap)),h,small:w?cap<44&&fine===1:cap<hold(n)-.01,N:Math.max(4,Math.round(v("many")*(fine===1?k:fine))),
+    o:{swell:v("swell")/100,weave:v("weave")/100,pen:v("pen")*(fine===1?Math.min(1,.55+.45*cap/280):1),spin:(n>1?1+.35*Math.min(3,n-1):1)/fine}}}
+function letters(g,q){const{R,n,o,cap,lead,space,gap,wide,sx,sy,more,N}=q,J=[];let y=(q.h-cap*(n*sy+(n-1)*lead))/2;
+  for(const r of R){let x=(q.w-wide(r)*cap)/2;for(const ch of r){if(ch===" "){x+=(space+more)*cap;continue}for(const s of A[ch][1])J.push(even(s.flatMap(z=>bez(z.map(([a,b])=>[x+a*sx*cap,y+b*sy*cap])))));x+=(A[ch][0]*sx+gap+more+(LOOSE[ch]||0))*cap}y+=(sy+lead)*cap}
+  let all=0,d=0,ph=seed;for(const j of J)all+=j.L;for(const j of J){ph=stroke(g,j,d/all,(d+j.L)/all,Math.min(q.over*cap,j.L*.3+4),N,o,ph);d+=j.L}}
+const inch=()=>{const s=$("size").value;return s==="fit"?0:s==="own"?cl(parseFloat($("own_").value)||6,1,29):+s||0};
+function render(){const L=Math.round(inch()*203),m=$("cut").checked?22:0,q=plan(L?L-2*m:0);if(!q)return null;const w=Math.min(TALL,q.w+2*m),[c,g]=cv(w,W),night=$("night").checked;if(night){g.fillStyle="#000";g.fillRect(0,0,w,W);g.strokeStyle="#fff"}else g.strokeStyle="#000";g.translate(m,0);letters(g,q);return{c,q}}
 let queued=0;function soon(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;if(!busy)show()})}
-function show(t){const r=render(1);if(!r){img=null;const[c,x]=cv(700,W);x.fillStyle="#fcfdfc";x.fillRect(0,0,700,W);$("paper").width=700;$("paper").height=W;$("paper").getContext("2d").drawImage(c,0,0);buttons();say("Type something above to begin.");return}
-  const T=r.c.width,[u,g]=cv(W,T);g.translate(W,0);g.rotate(Math.PI/2);g.drawImage(r.c,0,0);img=fromCanvas(u,false,0);paint();buttons();
-  say((t?t+" ":"")+`${(T/203).toFixed(1)} inches of paper.`+(r.q.small?" That's a lot of words, so I made the letters smaller to fit one print.":"")+(missed?` I don't have a letter for ${[...missed].join(" ")} yet.`:""))}
+function show(t){const r=render();if(!r){img=null;const[c,x]=cv(700,W);x.fillStyle="#fcfdfc";x.fillRect(0,0,700,W);$("paper").width=700;$("paper").height=W;$("paper").getContext("2d").drawImage(c,0,0);buttons();say("Type something above to begin.");return}
+  const T=r.c.width,[u,g]=cv(W,T);g.translate(W,0);g.rotate(Math.PI/2);g.drawImage(r.c,0,0);img=fromCanvas(u,false,0);if($("cut").checked)for(const y of[0,1,2,T-3,T-2,T-1])for(let i=0;i<48;i++)img.b[y*48+i]=$("night").checked?(i%2?255:0):(i%2?0:255);paint();buttons();
+  for(const e of $("sizes").children)e.setAttribute("aria-pressed",e.dataset.v===$("size").value);$("ownbox").hidden=$("size").value!=="own";
+  say((t?t+" ":"")+`${(img.h/203).toFixed(1)} inches of paper.`+(r.q.small?" That's a lot of words, so I made the letters smaller to fit.":"")+(missed?` I don't have a letter for ${[...missed].join(" ")} yet.`:""))}
 /* ---------- controls ---------- */
-const KEYS=["fat","swell","weave","many","gap","pen","night"],get_=()=>Object.fromEntries(KEYS.map(k=>[k,k==="night"?$(k).checked:$(k).value])),put=o=>{for(const k of KEYS)if(o[k]!==undefined)k==="night"?$(k).checked=o[k]:$(k).value=o[k]};
+const KEYS=["fat","swell","weave","many","gap","pen","night","size","own_","cut"],tick=k=>k==="night"||k==="cut",get_=()=>Object.fromEntries(KEYS.map(k=>[k,tick(k)?$(k).checked:$(k).value])),put=o=>{for(const k of KEYS)if(o[k]!==undefined)tick(k)?$(k).checked=o[k]:$(k).value=o[k]};
 let past=[],was=null;const shot=()=>({...get_(),seed});
 function remember(){past.push(was);if(past.length>40)past.shift();was=shot();$("back").disabled=false;keepNow()}
 for(const k of KEYS){$(k).oninput=soon;$(k).onchange=()=>{if(busy){put(was);return}soon();remember()}}
@@ -229,13 +242,19 @@ $("play").onclick=async()=>{if(now)return stop();AC=AC||new AudioContext();await
 async function give(c,n){c.toBlob(async b=>{if(!b){say("That picture was too big for this device.",true);return}const f=new File([b],n,{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=el("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say("Saved the picture.")})}
 const slug=()=>(lines().join(" ").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"words");
 $("save").onclick=()=>{if(!img)return;const[c,x]=cv(img.h,W),o=x.createImageData(img.h,W),p=new Uint32Array(o.data.buffer);for(let y=0;y<img.h;y++)for(let q=0;q<W;q++)p[(W-1-q)*img.h+y]=img.b[y*48+(q>>3)]&(128>>(q&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);give(c,slug()+".png")};
-$("big").onclick=()=>{if(!img)return;const k=Math.max(1,Math.min(5,12000/img.h));say("Drawing it big…");setTimeout(()=>{const r=render(k);give(r.c,slug()+"-big.png")},50)};
+/* the sizes, in inches of paper. the last one goes to the Wall tab, for posters */
+const SIZES=[["fit","Fits the words","as long as they need"],["2","2 inches","small sticker"],["3","3 inches","sticker"],["4","4 inches","name tag or label"],["8","8 inches","bumper sticker"],["14","14 inches","sign for a table"],["24","24 inches","long banner"],["own","Your own","any length to 29 inches"],["wall","Much bigger","posters and banners, in Wall"]];
+SIZES.forEach(([v,a,b])=>{const e=el("button"),n=el("b"),s=el("span");n.textContent=a;s.textContent=b;e.append(n,s);e.dataset.v=v;e.onclick=()=>{if(busy)return;if(v==="wall"){toWall("words");return}$("size").value=v;if(+v>0&&+v<=4)$("cut").checked=true;else if(v!=="own")$("cut").checked=false;soon();remember()};$("sizes").append(e)});
+function toWall(p){stop();keepNow();try{localStorage.setItem("wall-from",p)}catch{}if(parent!==window&&parent.open_)parent.open_("wall");else say("Open this from Neume Press to make posters.",true)}
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
 $("print").onclick=async()=>{if(img&&!busy){stop();if(await ready())print(img,true)}};
 /* ---------- it remembers, on this device only ---------- */
 const DB=new Promise(r=>{try{const q=indexedDB.open("neume-words",1);q.onupgradeneeded=()=>q.result.createObjectStore("box");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const box=async(m,f)=>{const d=await DB;if(!d)throw 0;return new Promise((r,j)=>{const t=d.transaction("box",m),q=f(t.objectStore("box"));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)})};
 function keepNow(sound){box("readwrite",s=>{if(sound)s.put({name,x:Int16Array.from(snd,v=>cl(v,-1,1)*32000)},"sound");return s.put({...shot(),text:$("text").value},"now")}).catch(()=>{})}
-(async()=>{put({fat:"100",swell:"80",weave:"100",many:"21",gap:"20",pen:"1.7",night:false});$("text").value="NEUME PRESS";let o=null,s=null;try{o=await Promise.race([box("readonly",b=>b.get("now")),sleep(1500)]);s=await Promise.race([box("readonly",b=>b.get("sound")),sleep(3000)])}catch{}
-  if(o){put(o);seed=o.seed;$("text").value=o.text}if(s)use(Float32Array.from(s.x,v=>v/32000),s.name);else use(trim(phrase(SR)),"");was=shot();show()})();
+/* Wall borrows the lettering, and lays the words out again to fill the page */
+let woke;const awake=new Promise(r=>woke=r);
+window.poster=async()=>{await awake;return{name:slug(),empty:!lines().length,draw(g,w,h,ink,fine){const D=fine/372;let q=plan(w,h);const u=290*D/q.cap;q=plan(w*u,h*u,D);g.save();g.scale(1/u,1/u);g.strokeStyle=ink;letters(g,q);g.restore()}}};
+(async()=>{put({size:"fit",own_:"6",cut:false,fat:"100",swell:"80",weave:"100",many:"21",gap:"20",pen:"1.7",night:false});$("text").value="NEUME PRESS";let o=null,s=null;try{o=await Promise.race([box("readonly",b=>b.get("now")),sleep(1500)]);s=await Promise.race([box("readonly",b=>b.get("sound")),sleep(3000)])}catch{}
+  if(o){put(o);seed=o.seed;$("text").value=o.text}if(s)use(Float32Array.from(s.x,v=>v/32000),s.name);else use(trim(phrase(SR)),"");was=shot();show();woke()})();
 </script></body></html>

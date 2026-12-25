@@ -77,7 +77,7 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <section><h2>4. Choose how it opens</h2>
 <div class="row" id="rolls"></div><div class="row" id="titlebox" hidden><label>Title for the cover <input type="text" id="title" maxlength="40" autocomplete="off"></label></div><p class="soft" id="rollsay"></p><div class="row"><button id="unroll">Unroll it</button></div></section>
 <section><h2>5. Print</h2>
-<div class="row"><button id="print" class="main" disabled>Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="keepit">Keep this issue</button></div>
+<div class="row"><button id="print" class="main" disabled>Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="towall">Make it a poster or banner</button><button id="keepit">Keep this issue</button></div>
 <label class="soft"><input type="checkbox" id="rests" checked style="width:24px;height:24px;accent-color:var(--ink);flex:none"> print in short sections, with rests to keep the printer cool</label>
 <div id="shelf"></div></section>
 <section><button id="fresh">Start a new issue</button><p class="soft" style="margin-top:12px">Everything stays on this device. Nothing is uploaded.</p></section>
@@ -345,11 +345,13 @@ $("keepit").onclick=async()=>{if(busy)return;if(example){say("Add a sound of you
   try{const list=[{id,n,name:"Issue "+n,pic:t.toDataURL()},...kept];await box("readwrite",s=>{s.put(shot(),id);return s.put(list,"kept")});await shelfShow();say(`Kept as Issue ${n}.`)}catch{say("This device didn't have room to keep it. Save a picture instead.",true)}};
 $("save").onclick=()=>{const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
   c.toBlob(async b=>{const f=new File([b],"zine.png",{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=el("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say("Saved the picture.")})};
+$("towall").onclick=()=>{try{localStorage.setItem("wall-from","zine")}catch{}if(!busy&&parent!==window&&parent.open_)parent.open_("wall")};
+let woke;const awake=new Promise(r=>woke=r);window.poster=async()=>{await awake;return{name:"zine",im:img,empty:!P.length}};window.look=()=>{if(img)keys()};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
 $("print").onclick=async()=>{if(P.length&&!busy){stop();if(await ready())print(img,true)}};
 /* an example, so the page is never empty */
 function demo(){const x=phrase(SR);voices=0;P=[[0,1.5],[1.5,2.4],[2.5,3.5],[3.4,5.2],[4.4,6.4]].flatMap(([a,b],i)=>pieces(x.slice(a*SR,b*SR),"example "+(i+1),1,false).slice(0,1));example=true;let last="";const r=seeded(1860);for(const p of P){dress(p,r,last);last=p.form}
   const D=["swell","opening","braid","ridge","dune","swell"];P.forEach((p,i)=>{p.form=D[i%6];p.alt=[[],[],[],["bend"],[],["mirror"]][i%6];p.len=520;p.wt=24})}
 addEventListener("resize",()=>{if(img)keys()});
-(async()=>{let o=null;try{o=await Promise.race([box("readonly",s=>s.get("now")),sleep(1500)])}catch{}if(o&&o.P&&o.P.length){load(o);voices=o.voices||0}else demo();panel();marks();show();tell(example?"This is an example. Record something, or choose a song.":"");shelfShow()})();
+(async()=>{let o=null;try{o=await Promise.race([box("readonly",s=>s.get("now")),sleep(1500)])}catch{}if(o&&o.P&&o.P.length){load(o);voices=o.voices||0}else demo();panel();marks();show();tell(example?"This is an example. Record something, or choose a song.":"");shelfShow();woke()})();
 </script></body></html>
