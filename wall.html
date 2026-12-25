@@ -22,19 +22,24 @@ main{padding:22px clamp(16px,4vw,48px) 60px;max-width:1100px}h2{font-size:19px;m
 #cap{font:inherit;width:min(100%,16em);padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}input[type=range]{accent-color:var(--ink);width:180px;height:32px}#sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 22px}#sizes button{text-align:left;background:var(--paper);border-color:transparent;line-height:1.3}#sizes button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}#sizes b,#sizes span{display:block}#sizes span{font-size:15px;color:var(--soft)}select{max-width:100%}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink)}input[type=color]{width:52px;height:44px;padding:4px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper)}.num{width:7em;background:var(--paper);padding:8px 12px}
 [hidden]{display:none!important}
+.lead{margin:0;padding:14px clamp(16px,4vw,48px);color:var(--ink)}
+.pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
+select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
 </style></head><body>
 <h1>Wall Press</h1>
+<p class="lead">Turn the song that is open in Waves into a big picture for your wall.</p>
 <div id="feed"><canvas id="view" role="img" aria-label="Your wall print"></canvas></div>
 <div id="bar"><button id="save" class="main" disabled>Save for the wall</button><span id="say" role="status" aria-live="polite">Getting your song from Waves…</span></div>
 <main>
-<h2>Size</h2><div id="sizes"></div>
+<h2>1. Pick a size</h2><div id="sizes"></div>
 <div class="row" id="own" hidden><label>Wide <input type="number" class="num" id="w" value="48" min="4" max="144" step="any"> inches</label><label>Tall <input type="number" class="num" id="h" value="12" min="4" max="144" step="any"> inches</label></div>
-<h2>Picture</h2>
+<h2>2. Choose how it looks</h2>
 <div class="row"><label id="songbox" hidden>Song <select id="song"></select></label><label>Look <select id="look"></select></label></div>
 <div class="row"><label>Lines <select id="fine"><option value="372">big and bold</option><option value="620" selected>finer</option><option value="1000">very fine</option></select></label><label>Detail <input type="range" id="det" min="0" max="10" value="5"></label></div>
-<div class="row"><label>Ink <input type="color" id="ink" value="#14181a"></label><label>Paper <input type="color" id="paper" value="#ffffff"></label><button id="swap">Swap them</button></div>
+<div class="row"><label>Ink color <input type="color" id="ink" value="#14181a"></label><label>Paper color <input type="color" id="paper" value="#ffffff"></label><button id="swap">Swap colors</button></div>
 <div class="row"><label>Caption <input id="cap" maxlength="60" placeholder="leave empty for none" autocomplete="off"></label></div>
-<div class="row"><label>Save it for <select id="kind"><option value="jpeg">a photo shop, like CVS (JPG)</option><option value="pdf">a print shop, like Staples (PDF)</option><option value="home">my own printer, on letter paper (PDF)</option><option value="png">anything else (PNG)</option></select></label></div>
+<h2>3. Where will it be printed?</h2>
+<div class="row"><select id="kind" aria-label="Where will it be printed?"><option value="jpeg">a photo shop, like CVS (JPG)</option><option value="pdf">a print shop, like Staples (PDF)</option><option value="home">my own printer, on letter paper (PDF)</option><option value="png">anything else (PNG)</option></select></div>
 <p class="soft">It uses the song that is open in Waves, and the same part of it. To print another one, choose it there first.</p>
 </main>
 <script>

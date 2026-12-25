@@ -50,8 +50,12 @@ dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-c
 @media(max-width:600px){#paper{height:168px}}
 @media(max-height:520px){#paper{height:110px}#top{position:static}}
 [hidden]{display:none!important}html.in h1.name{display:none}
+.lead{margin:0;padding:6px clamp(16px,4vw,48px) 14px;color:var(--ink)}
+.pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
+select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
 </style></head><body>
-<header><h1 class="name">Zine</h1><span id="who">no printer yet</span><button id="connect">Connect printer</button><button id="all">Show every device</button></header>
+<header><h1 class="name">Zine</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
+<p class="lead">Melt your voice, songs and loops into one long print, or a scroll that opens in your hands.</p>
 <div id="top"><div id="feed"><div id="slot"><canvas id="paper" role="img" aria-label="Your issue"></canvas><div id="keys" role="group" aria-label="The pieces of this issue"></div></div></div>
 <div id="bar"><span id="say" role="status" aria-live="polite"></span><button id="undo" disabled>Undo</button><button id="whole">See it whole</button></div></div>
 <main>
@@ -104,7 +108,8 @@ const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
 const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{}})(),hear_=(t,n,f)=>{if(t.addEventListener)t.addEventListener(n,f);else t["on"+n]=f};
 let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
 function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
-function buttons(){$("all").hidden=!!out;const on=!!out&&!busy;$("print").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+let tried=false;const ready=async()=>{if(!out&&!busy)await connect(false);return !!out&&!busy};
+function buttons(){$("all").hidden=!!out||!tried;const on=!!out&&!busy;$("print").disabled=busy;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
 const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
 function onCredit(e){const b=bytes(e.target.value);
   if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
@@ -141,9 +146,9 @@ async function connect(any,given){
     out=by("ff02");await sleep(400);
     const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
     $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say(given?"Printer is ready.":"Connected. Ready to print.");
-  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If it wasn't listed, try Show every device.");
+  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If you didn't see it, tap My printer wasn't listed.");
     else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
-  busy=false;buttons()}
+  busy=false;tried=true;buttons()}
 async function print(im,show){
   busy=true;buttons();let sent=false;
   try{
@@ -326,7 +331,7 @@ $("keepit").onclick=async()=>{if(busy)return;if(example){say("Add a sound of you
 $("save").onclick=()=>{const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
   c.toBlob(async b=>{const f=new File([b],"zine.png",{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=el("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say("Saved the picture.")})};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
-$("print").onclick=()=>{if(P.length&&!busy){stop();print(img,true)}};
+$("print").onclick=async()=>{if(P.length&&!busy){stop();if(await ready())print(img,true)}};
 /* an example, so the page is never empty */
 function demo(){const x=phrase(SR);voices=0;P=[[0,1.5],[1.5,2.4],[2.5,3.5],[3.4,5.2],[4.4,6.4]].flatMap(([a,b],i)=>pieces(x.slice(a*SR,b*SR),"example "+(i+1),1,false).slice(0,1));example=true;let last="";const r=seeded(1860);for(const p of P){dress(p,r,last);last=p.form}
   const D=["swell","opening","braid","ridge","dune","swell"];P.forEach((p,i)=>{p.form=D[i%6];p.alt=[[],[],[],["bend"],[],["mirror"]][i%6];p.len=520;p.wt=24})}

@@ -40,25 +40,31 @@ label{display:flex;align-items:center;gap:10px}
 #looks canvas{display:block;width:100%;height:96px;object-fit:cover;object-position:center}
 #looks b{display:block;font-size:19px;padding:8px 14px 0}#looks span{display:block;color:var(--soft);font-size:15px;padding:0 14px 12px}
 input[type=range]{accent-color:var(--ink);width:180px;height:32px}
+#looks.few button:nth-child(n+7):not([aria-pressed=true]){display:none}
 @media(max-width:600px){#looks,#wall{grid-template-columns:1fr 1fr}#looks span{display:none}#looks b{padding-bottom:10px}canvas#paper{height:150px}}
 [hidden]{display:none!important}html.in h1{display:none}html.in header{padding-top:12px;padding-bottom:12px}html.in #who{margin-right:auto}
+.lead{margin:0;padding:6px clamp(16px,4vw,48px) 14px;color:var(--ink)}
+.pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
+select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
 </style></head><body>
 <header><h1>Wave Press</h1><span id="who" class="soft">no printer yet</span>
-<button id="connect" class="main">Connect printer</button><button id="all">Show every device</button></header>
+<button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
+<p class="lead">Turn a recording or a song into a sticker drawn by its own sound.</p>
 <div id="feed" tabindex="0" aria-label="Print preview"><div id="slot"><canvas id="paper"></canvas></div></div>
 <div id="bar"><button id="print" class="main" disabled>Print</button><button id="hello" disabled>Tiny test print</button><button id="save">Save picture</button>
 <label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label>
 <span id="say" role="status" aria-live="polite"></span></div>
 <main>
-<h2>Your sound</h2>
-<div class="row"><button id="rec" class="main">Record</button><label>or choose a file <input type="file" id="own" multiple accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="play">Play it</button><span id="which" class="soft"></span></div>
+<h2>1. Your sound</h2>
+<div class="row"><button id="rec" class="main">Record</button><label class="pickfile">Choose songs<input type="file" id="own" multiple accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="play">Play it</button><span id="which" class="soft"></span></div>
 <div id="pile" hidden><div class="row" id="songs"></div><div class="row"><label><input type="checkbox" id="every" checked> put every song on one strip, with lines to cut along</label><button id="clear">Clear the songs</button></div></div>
 <div id="load" hidden><div id="loadbar"><i></i></div><div id="queue"></div></div>
-<h2>How it is drawn</h2><div class="row"><button id="deal" class="main">Deal me twelve</button><button id="luck">Surprise me</button><button id="shut" hidden>Put the cards away</button></div><div id="wall" hidden></div><div id="looks"></div>
-<div class="row"><label>Paper <select id="len"><option value="800">short</option><option value="1600" selected>medium</option><option value="3200">long</option><option value="5600">very long</option></select></label>
+<h2>2. Pick a look</h2><div class="row"><button id="deal" class="main">Show me twelve ideas</button><button id="luck">Surprise me</button><button id="shut" hidden>Hide the ideas</button></div><div id="wall" hidden></div><div id="looks" class="few"></div><button id="more" aria-expanded="false" style="margin-bottom:26px"></button>
+<h2>3. Fine-tune it</h2>
+<div class="row"><label>Paper length <select id="len"><option value="800">short</option><option value="1600" selected>medium</option><option value="3200">long</option><option value="5600">very long</option></select></label>
 <label>Detail <input type="range" id="det" min="0" max="10" value="5"></label>
-<label>Line <select id="pen"><option value=".75">fine</option><option value="1" selected>medium</option><option value="1.6">bold</option></select></label></div>
-<div class="row"><label>Draw <select id="zoom"><option value="0">the whole song</option><option value="30">30 seconds</option><option value="8">8 seconds</option><option value="2">2 seconds</option><option value="0.25">a blink</option></select></label>
+<label>Line thickness <select id="pen"><option value=".75">fine</option><option value="1" selected>medium</option><option value="1.6">bold</option></select></label></div>
+<div class="row"><label>Use <select id="zoom"><option value="0">the whole song</option><option value="30">30 seconds</option><option value="8">8 seconds</option><option value="2">2 seconds</option><option value="0.25">a blink</option></select></label>
 <label id="wherebox" hidden>from <input type="range" id="where" min="0" max="100" value="30" aria-label="where in the song"></label>
 <label><input type="checkbox" id="night"> white on black</label><label id="mixbox" hidden><input type="checkbox" id="mix"> a different look for every song</label></div>
 <div class="row"><label><input type="checkbox" id="cut" checked> cut lines, so it fits a frame</label><label id="cutbox" hidden>Cut it <select id="cutas"><option value="2">round</option><option value="1">square</option></select></label></div>
@@ -205,7 +211,8 @@ const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
 const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{}})(),hear_=(t,n,f)=>{if(t.addEventListener)t.addEventListener(n,f);else t["on"+n]=f};
 let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
 function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
-function buttons(){$("all").hidden=!!out;const on=!!out&&!busy;$("print").disabled=!on||!snd;$("hello").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+let tried=false;const ready=async()=>{if(!out&&!busy)await connect(false);return !!out&&!busy};
+function buttons(){$("all").hidden=!!out||!tried;const on=!!out&&!busy;$("print").disabled=busy||!snd;$("hello").disabled=busy;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
 const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
 function onCredit(e){const b=bytes(e.target.value);
   if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
@@ -242,9 +249,9 @@ async function connect(any,given){
     out=by("ff02");await sleep(400);
     const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
     $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say(given?"Printer is ready.":"Connected. Ready to print.");
-  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If it wasn't listed, try Show every device.");
+  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If you didn't see it, tap My printer wasn't listed.");
     else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
-  busy=false;buttons()}
+  busy=false;tried=true;buttons()}
 async function print(im,show){
   busy=true;buttons();let sent=false;
   try{
@@ -294,18 +301,19 @@ $("rec").onclick=async()=>{if(mr){mr.stop();return}stop();let st;try{st=await na
   mr.start();$("rec").className="main on";const tell=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tell();clock=setInterval(tell,250)};
 /* ---------- controls ---------- */
 LOOKS.forEach((q,k)=>{const b=document.createElement("button"),n=document.createElement("b"),s=document.createElement("span");n.textContent=q.n;s.textContent=q.say;b.append(document.createElement("canvas"),n,s);b.setAttribute("aria-pressed",k===look);b.onclick=()=>{if(busy)return;look=k;document.querySelectorAll("#looks button").forEach((o,i)=>o.setAttribute("aria-pressed",i===k));refresh()};$("looks").append(b)});
+{const m=$("more"),t=()=>{const f=$("looks").classList.contains("few");m.textContent=f?`Show all ${LOOKS.length} looks`:"Show fewer looks";m.setAttribute("aria-expanded",!f)};m.onclick=()=>{$("looks").classList.toggle("few");t()};t()}
 let later;const soon=()=>{clearTimeout(later);later=setTimeout(()=>{if(!busy)refresh()},120)};
 $("len").onchange=soon;const both=()=>{clearTimeout(later);later=setTimeout(()=>{if(!busy){refresh();thumbs()}},180)};for(const i of["pen","zoom","night"])$(i).onchange=both;for(const i of["det","where"])$(i).oninput=both;$("mix").onchange=refresh;$("cut").onchange=$("cutas").onchange=refresh;
 /* twelve random versions of this sound, to choose from */
-let dealt=0;$("deal").onclick=async()=>{if(busy||opening)return;const me=++dealt,R=n=>Math.floor(Math.random()*n),Wl=$("wall");Wl.textContent="";Wl.hidden=false;$("shut").hidden=false;$("deal").textContent="Deal again";
+let dealt=0;$("deal").onclick=async()=>{if(busy||opening)return;const me=++dealt,R=n=>Math.floor(Math.random()*n),Wl=$("wall");Wl.textContent="";Wl.hidden=false;$("shut").hidden=false;$("deal").textContent="Show me twelve more";
   const deck=LOOKS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,12);
   for(const k of deck){const r={k,det:R(11),pen:["0.75","1","1.6"][R(3)],night:R(6)===0,zoom:["0","0","30","8","2","0.25"][R(6)],where:R(101)},b=document.createElement("button"),t=document.createElement("canvas");b.setAttribute("aria-label",LOOKS[k].n);t.width=760;t.height=W;b.append(t);Wl.append(b);await sleep(0);if(me!==dealt)return;
     const L=LOOKS[k].round?W:760,x=t.getContext("2d");x.fillStyle=r.night?"#000":"#fcfdfc";x.fillRect(0,0,760,W);x.drawImage(draw(k,L,372,r.det/10,"",{pen:+r.pen,night:r.night,zoom:r.zoom,where:r.where}),(760-L)/2,0);
     b.onclick=()=>{if(busy||opening)return;Wl.querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed",o===b));$("det").value=r.det;$("pen").value=[...$("pen").options].find(o=>+o.value===+r.pen).value;$("zoom").value=r.zoom;$("where").value=r.where;$("night").checked=r.night;document.querySelectorAll("#looks button")[k].click();$("feed").scrollIntoView({behavior:"smooth",block:"center"});$("feed").scrollLeft=0}}};
-$("shut").onclick=()=>{dealt++;$("wall").hidden=true;$("shut").hidden=true;$("deal").textContent="Deal me twelve"};
+$("shut").onclick=()=>{dealt++;$("wall").hidden=true;$("shut").hidden=true;$("deal").textContent="Show me twelve ideas"};
 $("luck").onclick=()=>{if(busy||opening)return;const R=n=>Math.floor(Math.random()*n);$("det").value=R(11);$("pen").selectedIndex=R(3);$("zoom").selectedIndex=R(3)?0:R(5);$("where").value=R(101);let k;do k=R(LOOKS.length);while(k===look);document.querySelectorAll("#looks button")[k].click();thumbs()};$("title").oninput=()=>{if(songs[now]){songs[now].t=$("title").value.trim();pile()}soon()};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
-$("print").onclick=async()=>{refresh();if(await print(img,true))try{shelve(true);say($("say").textContent+" The Frames tab has a frame ready for it.")}catch{}};$("hello").onclick=()=>print(words("hello, wave",48),false);
+$("print").onclick=async()=>{refresh();if(await ready()&&await print(img,true))try{shelve(true);say($("say").textContent+" The Frames tab has a frame ready for it.")}catch{}};$("hello").onclick=async()=>await ready()&&print(words("hello, wave",48),false);
 $("save").onclick=()=>{refresh();try{shelve(true)}catch{}const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
   c.toBlob(async b=>{const f=new File([b],"wave-"+LOOKS[look].n+".png",{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();say("Saved. Print it from Zebra Press, under Picture, with soft dots off.")})};
 $("which").textContent=label;refresh();thumbs();buttons();
