@@ -33,6 +33,7 @@ section{margin:0 0 30px}
 .soft{color:var(--soft);margin:0 0 12px}
 label{display:flex;align-items:center;gap:10px}
 input[type=text]{font:inherit;padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);width:11em;max-width:100%}
+textarea{display:block;font:inherit;width:100%;max-width:620px;padding:10px 12px;margin:0 0 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);resize:vertical}textarea:focus-visible{outline:3px solid var(--go);outline-offset:2px}
 input[type=range]{accent-color:var(--ink);width:190px;height:44px}
 .file{border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.file:hover{background:#ffffff70}.file:focus-within{outline:3px solid var(--go);outline-offset:2px}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
@@ -65,9 +66,13 @@ dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-c
 <section><h2>2. Surprise me</h2>
 <div class="row"><button id="luck" class="main">Surprise me</button><label>led by <select id="force"><option value="chance">chance</option><option value="moon">the moon</option><option value="minute">this minute</option><option value="word">a word</option></select></label><label id="wordbox" hidden>the word <input type="text" id="word" maxlength="40" autocomplete="off"></label></div>
 <h3>Where two sounds meet, they</h3><div class="row" id="joins"></div></section>
-<section><h2>3. Choose how it opens</h2>
+<section><h2>3. Add words, if you like</h2>
+<label for="words" class="soft" style="display:block">A poem or lyrics. Each line finds its own place along the paper.</label>
+<textarea id="words" rows="5" maxlength="3000"></textarea>
+<div class="row"><label>Along <select id="side"><option value="bottom">the bottom</option><option value="top">the top</option></select></label><label>Letters <select id="face"><option value="plain">plain</option><option value="book">book</option><option value="type">typewriter</option></select></label></div></section>
+<section><h2>4. Choose how it opens</h2>
 <div class="row" id="rolls"></div><p class="soft" id="rollsay"></p><div class="row"><button id="unroll">Unroll it</button></div></section>
-<section><h2>4. Print</h2>
+<section><h2>5. Print</h2>
 <div class="row"><button id="print" class="main" disabled>Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="keepit">Keep this issue</button></div>
 <label class="soft"><input type="checkbox" id="rests" checked style="width:24px;height:24px;accent-color:var(--ink);flex:none"> print in short sections, with rests to keep the printer cool</label>
 <div id="shelf"></div></section>
@@ -167,7 +172,7 @@ async function sections(im){let a=0;for(const b of $("rests").checked?cuts(im):[
 /* ---------- the pieces ---------- */
 const FORMS={swell:"Swell",braid:"Braid",opening:"Opening",ridge:"Ridge",dune:"Dune"},ALTS={bend:"Bend",mirror:"Mirror",shatter:"Shatter",echo:"Echo",bars:"Wave bars",worn:"Worn away"},JOINS={touch:"Touch",overlap:"Overlap",melt:"Melt",crash:"Crash"},ZONE={touch:26,overlap:100,melt:150,crash:130};
 const MOST=14,TALL=5900,STEP=3,LINES=46,COLS=480;
-let P=[],join="melt",roll="strip",PAD=56,sel=-1,example=true,img,made={h:0,at:[]},past=[],nextId=1,voices=0;
+let P=[],join="melt",roll="strip",PAD=56,poem={words:"",side:"bottom",face:"plain"},sel=-1,example=true,img,made={h:0,at:[]},past=[],nextId=1,voices=0;
 /* what the lines need to know about a sound: how loud, how bright, and how far it has turned */
 const known=new WeakMap();
 function hear(p){let f=known.get(p.x);if(f)return f;const n=p.x.length,k=n/COLS,raw=new Float32Array(COLS),br=new Float32Array(COLS);
@@ -189,7 +194,7 @@ function place(m,U){const{p,on}=m,a=p.alt;let y=a.includes("mirror")?shape(m,Mat
   if(a.includes("bend"))y=y*(1-.3*on)+.36*on*Math.sin(m.v*6.2832+p.sd);
   if(a.includes("shatter"))y+=(hs((m.v*m.L/20|0)+p.sd)-.5)*.62*on;return y}
 /* the whole strip, left to right, black on white */
-function draw(){PAD=roll==="strip"?56:160;let sum=0;for(const p of P)sum+=p.len;const twice=roll==="breath",fit=Math.min(1,(TALL-2*PAD)/(twice?2:1)/Math.max(1,sum)),T=Math.round(sum*fit)+2*PAD,[c,g]=cv(T,W),z0=ZONE[join],MID=W/2,R=182;let x=PAD;made={h:T,at:[],fit};
+function draw(){PAD=roll==="strip"?56:160;let sum=0;for(const p of P)sum+=p.len;const twice=roll==="breath",most=(TALL-2*PAD)/(twice?2:1),txt=setWords(most),fit=Math.min(most/Math.max(1,sum),Math.max(1,(txt?txt.need:0)/Math.max(1,sum))),T=Math.round(sum*fit)+2*PAD,[c,g]=cv(T,W),z0=ZONE[join],band=txt?txt.band:0,MID=W/2+(poem.side==="top"?band/2:-band/2),R=182-band/2;let x=PAD;made={h:T,at:[],fit,full:sum>most+1||!!txt&&txt.need>most-60,left:txt?txt.left:0};
   for(const p of P){p.at=x;p.L=p.len*fit;made.at.push([x,p.L]);x+=p.L}
   const end=T-PAD,pinch=x=>sm((x-PAD+6)/150)*sm((end+6-x)/150),Y=(x,y)=>MID+Math.tanh(y*1.12)/.807*R*pinch(x),cols=[];
   for(let x=PAD,i=0;x<=end;x+=STEP){while(i<P.length-1&&x>=P[i].at+P[i].L)i++;const p=P[i],m=moment(p,x,p.L);let a=m,b=null,t=0,j=i,edge=0;
@@ -205,10 +210,18 @@ function draw(){PAD=roll==="strip"?56:160;let sum=0;for(const p of P)sum+=p.len;
       if(++run>=8){g.lineWidth=Math.max(1.5,k.wt/10*(n%5?.72:1.45));g.stroke();g.beginPath();g.moveTo(k.x,py);run=0}}
     g.stroke()}
   for(const p of P){if(p.alt.includes("echo"))for(let n=0;n<14;n++){const U=n/13*2-1,a=.1+.2*hs(n+p.sd),b=.7+.2*hs(n*2+p.sd);g.beginPath();let f=true;for(let v=a;v<b;v+=STEP/p.L){const x=p.at+v*p.L,m=moment(p,x,p.L),y=Y(x,place(m,U)*.7+(hs(p.sd)>.5?.34:-.34));f?g.moveTo(x,y):g.lineTo(x,y);f=false}g.lineWidth=1.5;g.stroke()}
-    if(p.alt.includes("bars")){const f=hear(p);for(let q=20;q<p.L-20;q+=9){const v=q/p.L,h=Math.pow(pick_(f.t,v),1.2)*(.5+.5*p.g)*150*sm(v*6)*sm((1-v)*6)*pinch(p.at+q);if(h<5)continue;const x=p.at+q;g.fillStyle="#fff";g.fillRect(x-4.5,MID-h-4,9,2*h+8);g.fillStyle="#000";g.fillRect(x-2,MID-h,4,2*h)}}}
+    if(p.alt.includes("bars")){const f=hear(p);for(let q=20;q<p.L-20;q+=9){const v=q/p.L,h=Math.pow(pick_(f.t,v),1.2)*(.5+.5*p.g)*150*R/182*sm(v*6)*sm((1-v)*6)*pinch(p.at+q);if(h<5)continue;const x=p.at+q;g.fillStyle="#fff";g.fillRect(x-4.5,MID-h-4,9,2*h+8);g.fillStyle="#000";g.fillRect(x-2,MID-h,4,2*h)}}}
   /* a journey is read from right to left. a breath starts in the middle, with the same sound backward on the left */
-  let F=c,L=T;if(roll!=="strip"){const mid=twice?T-PAD:0;L=twice?2*mid:T;const[d,q]=cv(L,W);if(twice)q.drawImage(c,PAD,0,mid,W,mid,0,mid,W);q.translate(twice?mid:L,0);q.scale(-1,1);q.drawImage(c,twice?PAD:0,0,twice?mid:T,W,0,0,twice?mid:T,W);F=d;made.mid=mid;made.at=made.at.map(([x,l])=>twice?[mid+x-PAD,l]:[T-x-l,l])}made.h=L;
+  let F=c,L=T;if(roll!=="strip"){const mid=twice?T-PAD:0;L=twice?2*mid:T;const[d,q]=cv(L,W);if(twice)q.drawImage(c,PAD,0,mid,W,mid,0,mid,W);q.translate(twice?mid:L,0);q.scale(-1,1);q.drawImage(c,twice?PAD:0,0,twice?mid:T,W,0,0,twice?mid:T,W);F=d;made.mid=mid;made.at=made.at.map(([x,l])=>twice?[mid+x-PAD,l]:[T-x-l,l])}made.h=L;if(txt)putWords(F,txt,T-2*PAD,twice,L);
   const[r,o]=cv(W,L);o.translate(W,0);o.rotate(Math.PI/2);o.drawImage(F,0,0);return gentle(fromCanvas(r,false,0))}
+/* the words. every line keeps its own reading direction, and the lines follow the sound along the paper */
+const FACES={plain:'600 #px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif',book:'600 #px Georgia,"Noto Serif",serif',type:'700 #px "Courier New",Courier,monospace'},ruler=document.createElement("canvas").getContext("2d");
+function setWords(most){const all=poem.words.split("\n").map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean);if(!all.length)return null;
+  const lay=(L,rows,size)=>{const font=FACES[poem.face].replace("#",size),S=[];ruler.font=font;for(let i=0;i<L.length;i+=rows){const l=L.slice(i,i+rows);S.push({l,w:Math.max(...l.map(s=>ruler.measureText(s).width))})}return{S,rows,size,font,left:0,band:rows*size*1.22+14,need:S.reduce((a,s)=>a+s.w,0)+S.length*size*1.6}};
+  for(const[a,b]of[[1,32],[1,26],[2,28],[2,23]]){const t=lay(all,a,b);if(t.need<=most)return t}
+  let n=all.length;while(n>1&&lay(all.slice(0,n),2,23).need>most)n--;const t=lay(all.slice(0,n),2,23);if(t.need>most&&n===1)return null;t.left=all.length-n;return t}
+function putWords(c,t,room,twice,L){const g=c.getContext("2d");g.setTransform(1,0,0,1,0,0);g.font=t.font;g.fillStyle="#000";g.textAlign="center";g.textBaseline="alphabetic";const gap=(room-t.S.reduce((a,s)=>a+s.w,0))/t.S.length;let x=gap/2;
+  for(const s of t.S){const m=x+s.w/2,at=roll==="strip"?[PAD+m]:roll==="journey"?[L-PAD-m]:[made.mid+m,made.mid-m];x+=s.w+gap;s.l.forEach((w,i)=>{const y=(poem.side==="top"?6:W-t.band+8)+(i+.82)*t.size*1.22-t.size*.12;for(const q of at)g.fillText(w,q,y)})}}
 /* solid black is the hardest thing for a small printer. keep every edge, and open up the insides */
 function gentle(im){const s=im.b,o=s.slice(),on=(x,y)=>s[y*48+(x>>3)]&(128>>(x&7));for(let y=2;y<im.h-2;y++)for(let i=0;i<48;i++){if(!s[y*48+i])continue;for(let x=Math.max(2,i*8);x<Math.min(W-2,i*8+8);x++)if((x+y*2)%4<2&&(x+y)%2===0||(x+2*y)%5===0)if(on(x,y)&&on(x-2,y)&&on(x+2,y)&&on(x,y-2)&&on(x,y+2)&&on(x-1,y-1)&&on(x+1,y+1)&&on(x+1,y-1)&&on(x-1,y+1))o[y*48+i]&=~(128>>(x&7))}for(let y=0;y<im.h;y++){let n=0;for(let i=0;i<48;i++){let v=o[y*48+i];while(v){n++;v&=v-1}}if(n<=190)continue;const f=[];for(let x=3;x<W-3;x++)if(on(x-3,y)&&on(x+3,y)&&on(x,y)&&o[y*48+(x>>3)]&(128>>(x&7))&&(x+y)%2===0)f.push(x);const cut=Math.min(f.length,n-190);for(let k=0;k<cut;k++){const x=f[k*f.length/cut|0];o[y*48+(x>>3)]&=~(128>>(x&7))}}
   im.b=o;return im}
@@ -220,13 +233,14 @@ function panel(){const p=P[sel];$("piece").hidden=!p;if(!p)return;$("pname").tex
 function marks(){for(const b of $("joins").children)b.setAttribute("aria-pressed",b.value===join);for(const b of $("rolls").children)b.setAttribute("aria-pressed",b.value===roll);$("rollsay").textContent=ROLLS[roll][1];$("unroll").hidden=roll==="strip";$("undo").disabled=!past.length;buttons()}
 function choose(i){sel=i;panel();keys();if(i>=0){const F=$("feed"),b=$("keys").children[i];F.scrollTo({left:b.offsetLeft-(F.clientWidth-b.offsetWidth)/2,behavior:calm()?"auto":"smooth"});document.documentElement.style.setProperty("--top",(getComputedStyle($("top")).position==="sticky"?$("top").offsetHeight:0)+"px");$("piece").scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"})}}
 const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,inches=()=>`${(made.h/203).toFixed(0)} inches of paper`;
-function tell(t){say((t?t+" ":"")+(P.length?inches()+(made.fit<1?", the longest one print can be":""):"")+".")}
+function tell(t){say((t?t+" ":"")+(P.length?inches()+(made.full?", the longest one print can be":""):"")+"."+(made.left?` The last ${made.left===1?"line of words":made.left+" lines of words"} didn't fit.`:""))}
 /* undo keeps the arrangement. the sounds themselves are shared, not copied */
-const shot=()=>({P:P.map(p=>({...p,alt:[...p.alt]})),join,roll,example});
+const shot=()=>({P:P.map(p=>({...p,alt:[...p.alt]})),join,roll,poem:{...poem},example});
+const setPoem=q=>{poem={words:"",side:"bottom",face:"plain",...q};for(const k in poem)if($(k).value!==poem[k])$(k).value=poem[k]};
 function mark(){past.push(shot());if(past.length>40)past.shift()}
 function after(t){panel();marks();show();tell(t);keepNow()}
 function change(f,t){if(busy)return;stop();mark();f();after(t)}
-$("undo").onclick=()=>{if(busy||!past.length)return;stop();const o=past.pop();P=o.P;join=o.join;roll=o.roll||"strip";example=o.example;sel=Math.min(sel,P.length-1);after("Undone.")};
+$("undo").onclick=()=>{if(busy||!past.length)return;stop();const o=past.pop();P=o.P;join=o.join;roll=o.roll||"strip";setPoem(o.poem);example=o.example;sel=Math.min(sel,P.length-1);after("Undone.")};
 /* ---------- surprise ---------- */
 const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function dress(p,r,last,ink){const F=Object.keys(FORMS).filter(f=>f!==last);p.form=F[r()*F.length|0];p.alt=Object.keys(ALTS).filter(()=>r()<.17).slice(0,3);p.sd=r()*90;p.len=360+(r()*46|0)*10;p.wt=ink?ink+(r()*8|0):20+(r()*20|0);return p}
@@ -266,14 +280,16 @@ async function play(L,b){if(playing)return stop();AC=AC||new AudioContext();awai
 $("hear").onclick=()=>P.length&&play(P,"hear");$("hear1").onclick=()=>P[sel]&&play([P[sel]],"hear1");
 /* ---------- controls ---------- */
 const fill=(box,O,f)=>{for(const k in O){const b=el("button",O[k]);b.value=k;b.onclick=()=>f(k);$(box).append(b)}};
-fill("forms",FORMS,k=>change(()=>P[sel].form=k));fill("alts",ALTS,k=>change(()=>{const p=P[sel];p.alt=p.alt.includes(k)?p.alt.filter(a=>a!==k):[...p.alt,k]}));const ROLLS={strip:["Flat strip","One long print, left to right."],journey:["Journey scroll","Read from right to left, a stretch at a time, like a Japanese emaki. The ends stay blank for the handles."],breath:["Breath scroll","Opens from the middle. The sound runs forward on the right and backward on the left, so it uses twice the paper."]};
+fill("forms",FORMS,k=>change(()=>P[sel].form=k));fill("alts",ALTS,k=>change(()=>{const p=P[sel];p.alt=p.alt.includes(k)?p.alt.filter(a=>a!==k):[...p.alt,k]}));{let live=false,wait=0;const end=()=>{clearTimeout(wait);if(live){live=false;after()}};$("words").oninput=()=>{if(busy){$("words").value=poem.words;return}if(!live){mark();live=true}poem.words=$("words").value;clearTimeout(wait);wait=setTimeout(end,500)};$("words").onblur=end}
+for(const k of["side","face"])$(k).onchange=()=>{if(busy){$(k).value=poem[k];return}change(()=>poem[k]=$(k).value)};
+const ROLLS={strip:["Flat strip","One long print, left to right."],journey:["Journey scroll","Read from right to left, a stretch at a time, like a Japanese emaki. The ends stay blank for the handles."],breath:["Breath scroll","Opens from the middle. The sound runs forward on the right and backward on the left, so it uses twice the paper."]};
 fill("rolls",{strip:"Flat strip",journey:"Journey scroll",breath:"Breath scroll"},k=>{change(()=>roll=k);home()});fill("joins",JOINS,k=>change(()=>join=k));
 for(const k of["len","wt"]){let live=false;$(k).oninput=()=>{if(busy||!P[sel])return;if(!live){mark();live=true}P[sel][k]=+$(k).value;soon()};$(k).onchange=()=>{if(live&&!busy){live=false;after()}}}
 const move=d=>change(()=>{const j=sel+d;[P[sel],P[j]]=[P[j],P[sel]];sel=j});$("up").onclick=()=>{move(-1);choose(sel)};$("dn").onclick=()=>{move(1);choose(sel)};
 $("lock").onclick=()=>change(()=>P[sel].lock=!P[sel].lock);$("done").onclick=()=>choose(-1);
 $("rm").onclick=()=>{if(P.length<2){say("That's the last piece. Add another sound first.",true);return}change(()=>{P.splice(sel,1);sel=-1})};
 $("paper").onclick=e=>{const r=$("paper").getBoundingClientRect(),x0=(e.clientX-r.left)/r.width*made.h,x=roll==="breath"&&x0<made.mid?made.h-x0:x0;let i=0,far=1e9;made.at.forEach(([a,l],k)=>{const d=Math.abs(x-a-l/2)-l/2;if(d<far){far=d;i=k}});choose(i)};
-$("fresh").onclick=()=>change(()=>{demo();join="melt";roll="strip";sel=-1},"This is an example until you add a sound.");
+$("fresh").onclick=()=>change(()=>{demo();join="melt";roll="strip";setPoem();sel=-1},"This is an example until you add a sound.");
 $("whole").onclick=()=>{if(!img)return;const C=$("page"),src=$("paper"),n=Math.max(1,Math.round(img.h/1150)),w=Math.ceil(img.h/n);C.width=w+40;C.height=n*(W+34)+34;const g=C.getContext("2d");g.fillStyle="#fcfdfc";g.fillRect(0,0,C.width,C.height);for(let i=0;i<n;i++)g.drawImage(src,(roll==="journey"?n-1-i:i)*w,0,w,W,20,34+i*(W+34),w,W);$("big").showModal();$("big").scrollTop=0};$("shut").onclick=()=>$("big").close();
 /* ---------- the scroll, to pull open before it is printed ---------- */
 const S={o:0,v:0,on:false,drift:false,down:null,t:0,raf:0};
@@ -300,7 +316,7 @@ $("roll").onpointerup=$("roll").onpointercancel=()=>{if(calm()||S.down&&performa
 let db=null;const DB=new Promise(r=>{try{const q=indexedDB.open("zebra-zine",1);q.onupgradeneeded=()=>q.result.createObjectStore("box");q.onsuccess=()=>r(db=q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const box=async(mode,f)=>{const d=await DB;if(!d)throw Error("no box");return new Promise((r,j)=>{const t=d.transaction("box",mode),q=f(t.objectStore("box"));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)})};
 let saving=0;function keepNow(){clearTimeout(saving);saving=setTimeout(()=>box("readwrite",s=>s.put({...shot(),voices},"now")).catch(()=>{}),500)}
-function load(o){P=o.P.map(p=>({...p,alt:[...p.alt]}));join=o.join;roll=o.roll||"strip";example=!!o.example;for(const p of P)nextId=Math.max(nextId,p.id+1)}
+function load(o){P=o.P.map(p=>({...p,alt:[...p.alt]}));join=o.join;roll=o.roll||"strip";setPoem(o.poem);example=!!o.example;for(const p of P)nextId=Math.max(nextId,p.id+1)}
 let kept=[];async function shelfShow(){try{kept=(await box("readonly",s=>s.get("kept")))||[]}catch{kept=[]}const S=$("shelf");S.textContent="";for(const k of kept){const d=el("div"),i=el("img"),b=el("b",k.name),r=el("div"),o=el("button","Open"),x=el("button","Throw out");i.src=k.pic;i.alt="";r.className="row";
     o.onclick=async()=>{const v=await box("readonly",s=>s.get(k.id)).catch(()=>null);if(!v){say("I couldn't find that one.",true);return}change(()=>{load(v);sel=-1},k.name+" is open.");home()};
     x.onclick=async()=>{if(!x.dataset.sure){x.dataset.sure=1;x.textContent="Really throw out?";setTimeout(()=>{delete x.dataset.sure;x.textContent="Throw out"},4000);return}kept=kept.filter(q=>q!==k);await box("readwrite",s=>{s.delete(k.id);return s.put(kept,"kept")});shelfShow()};
