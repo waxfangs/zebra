@@ -114,7 +114,7 @@ for(const i of["w","h","ink","paper","cap","det"])$(i).oninput=soon;for(const i 
 $("song").onchange=()=>{song=+$("song").value;$("cap").value=$("song").selectedOptions[0].textContent;look()};
 $("swap").onclick=()=>{[$("ink").value,$("paper").value]=[$("paper").value,$("ink").value];look()};addEventListener("resize",soon);
 /* take what is open in Waves */
-window.arrive=async()=>{try{W=await parent.borrow("waves")}catch{}if(!W||!W.wall){$("say").textContent="Open this from Zebra Press, so it can borrow your song from Waves.";W=null;return}
+window.arrive=async()=>{try{W=await parent.borrow("waves")}catch{}if(!W||!W.wall){$("say").textContent="Open this from Neume Press, so it can borrow your song from Waves.";W=null;return}
   const n=W.wall.now();if(!$("look").options.length)W.wall.looks.forEach((q,i)=>$("look").add(new Option(q.n+(q.round?" (round)":""),i)));$("look").value=n.look;$("det").value=n.det*10;pen=n.pen;song=n.song;$("cap").value=n.title;
   $("song").textContent="";n.songs.forEach((t,i)=>$("song").add(new Option(t,i)));$("song").value=n.song;$("songbox").hidden=n.songs.length<2;$("save").disabled=false;look()};
 let keep=null;window.adopt=h=>{keep=h};window.holding=()=>keep;window.leave=()=>{keep=null};window.isBusy=()=>busy;

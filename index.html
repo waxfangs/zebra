@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Zebra Press</title>
-<meta name="theme-color" content="#14181a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zebra Press">
+<title>Neume Press</title>
+<meta name="theme-color" content="#14181a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Neume Press">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0}
@@ -37,8 +37,8 @@ const want=location.hash.slice(1),last=get("tab"),ok=["strips","spells","waves",
 /* becoming an app */
 const inside=matchMedia("(display-mode: standalone)").matches||navigator.standalone,apple=/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);let ask=null;
 const tip=(t,b)=>{if(inside||get("tip")==="no")return;$("how").textContent=t;$("get").hidden=!b;$("tip").hidden=false};
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;tip("Put Zebra Press on this device, with its own icon.",true)});
-if(apple)tip("Tap the Share button, then Add to Home Screen, to keep Zebra Press as an app.",false);
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;tip("Put Neume Press on this device, with its own icon.",true)});
+if(apple)tip("Tap the Share button, then Add to Home Screen, to keep Neume Press as an app.",false);
 $("get").onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;$("tip").hidden=true};$("no").onclick=()=>{put("tip","no");$("tip").hidden=true};
 addEventListener("appinstalled",()=>$("tip").hidden=true);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
