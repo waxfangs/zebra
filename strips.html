@@ -108,6 +108,7 @@ function refresh(){img=tab==="strip"?makeStrip():tab==="pic"?makePic():words($("
   if(!busy)say(tab==="pic"&&!photo?"Choose a picture to begin.":`${(img.h/80).toFixed(1)} cm of paper (${(img.h/203).toFixed(1)} inches)`)}
 /* ---------- talking to the printer ---------- */
 const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
+const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{}})(),hear_=(t,n,f)=>{if(t.addEventListener)t.addEventListener(n,f);else t["on"+n]=f};
 let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
 function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
 function buttons(){$("all").hidden=!!out;const on=!!out&&!busy;$("print").disabled=!on||(tab==="pic"&&!photo)||(tab==="strip"&&!pieces.length);$("hello").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
@@ -122,7 +123,7 @@ async function send(a){a=Uint8Array.from(a);let i=0;
     if(!out)throw Error("gone");
     if(credits!==null&&credits<=0){let ok=false;await Promise.race([new Promise(r=>wake.push(()=>{ok=true;r()})),sleep(3000)]);if(!ok)credits=1;continue}
     const part=a.slice(i,i+size);
-    try{out.properties.writeWithoutResponse?await out.writeValueWithoutResponse(part):await out.writeValueWithResponse(part)}
+    try{await(out.writeValueWithoutResponse&&(!out.properties||out.properties.writeWithoutResponse!==false)?out.writeValueWithoutResponse(part):out.writeValueWithResponse?out.writeValueWithResponse(part):out.writeValue(part))}
     catch(err){if(size>20&&out){size=size>100?100:20;await sleep(60);continue}throw err}
     i+=part.length;send.count+=part.length;
     if(credits!==null)credits--;else await sleep(12)}}
@@ -134,16 +135,16 @@ window.holding=()=>out&&!busy?{dev,c:credits,s:size}:null;window.isBusy=()=>busy
 window.leave=()=>{try{stop()}catch{}out=null;$("who").textContent="no printer yet";buttons()};
 window.adopt=h=>{keep=h;return connect(false,h.dev)};
 async function connect(any,given){
-  if(!navigator.bluetooth){say($("save")?"This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.":"This device can't talk to the printer. Use your Android phone or a laptop for that part.",true);return}
+  if(!(navigator.bluetooth||BT)){say($("save")?"This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.":"This device can't talk to the printer. Use your Android phone or a laptop for that part.",true);return}
   try{
     const o={optionalServices:[U("ff00")]};
     if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
-    dev=given||await navigator.bluetooth.requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
-    dev.ongattserverdisconnected=()=>{out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)};
+    dev=given||await(navigator.bluetooth||BT).requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
+    hear_(dev,"gattserverdisconnected",()=>{if(!out)return;out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)});
     credits=given?keep.c:null;size=given?keep.s:100;
-    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=await s.getCharacteristics(),by=n=>cs.find(c=>c.uuid===U(n));
+    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=[],by=n=>cs.find(c=>c.uuid.toLowerCase()===U(n));for(const n of["ff01","ff02","ff03"])try{cs.push(await s.getCharacteristic(U(n)))}catch{}
     if(!by("ff02"))throw Error("no writer");
-    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c&&(c.properties.notify||c.properties.indicate)){c.oncharacteristicvaluechanged=f;await c.startNotifications()}}
+    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c){hear_(c,"characteristicvaluechanged",f);await c.startNotifications()}}
     out=by("ff02");await sleep(400);
     const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
     $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say(given?"Printer is ready.":"Connected. Ready to print.");

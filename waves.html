@@ -26,7 +26,7 @@ nav button{border-color:transparent;color:var(--soft)}
 nav button[aria-selected=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:0 0 22px}
 main{max-width:1100px}h2{font-size:19px;margin:0 0 12px}
-label{display:flex;align-items:center;gap:10px}
+label{display:flex;align-items:center;gap:10px}input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink)}#songs{gap:8px;margin-bottom:12px}#songs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #title{font:inherit;font-size:20px;width:min(100%,16em);padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
 #rec.on{background:var(--go);border-color:var(--go)}
 #looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:26px}
@@ -46,7 +46,8 @@ input[type=range]{accent-color:var(--ink);width:180px;height:32px}
 <span id="say" role="status" aria-live="polite"></span></div>
 <main>
 <h2>Your sound</h2>
-<div class="row"><button id="rec" class="main">Record</button><label>or choose a file <input type="file" id="own" accept="audio/*,video/mp4"></label><button id="play">Play it</button><span id="which" class="soft"></span></div>
+<div class="row"><button id="rec" class="main">Record</button><label>or choose a file <input type="file" id="own" multiple accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="play">Play it</button><span id="which" class="soft"></span></div>
+<div id="pile" hidden><div class="row" id="songs"></div><div class="row"><label><input type="checkbox" id="every" checked> put every song on one strip, with lines to cut along</label><button id="clear">Clear the songs</button></div></div>
 <h2>How it is drawn</h2><div id="looks"></div>
 <div class="row"><label>Paper <select id="len"><option value="800">short</option><option value="1600" selected>medium</option><option value="3200">long</option><option value="5600">very long</option></select></label>
 <label>Detail <input type="range" id="det" min="0" max="10" value="5"></label></div>
@@ -118,12 +119,22 @@ function words(text,size){const[c,x]=cv(W,Math.round(size*1.2)+24);x.font=`700 $
 let img,look=0,voice=null,AC,snd=trim(cook(phrase(SR),[{e:5,a:6,w:5},{e:4,a:5,w:5}],SR)),label="a little melody, until you add your own";
 function draw(k,L,H,det,title){const q=LOOKS[k],pad=q.round?0:20,[c,x]=cv(L,W);const top=(W-H-(title?38:0))/2|0;x.save();x.translate(pad,top);x.beginPath();x.rect(0,0,L-2*pad,H);x.clip();q.f(x,snd,L-2*pad,H,det,SR);x.restore();
   if(title){x.font='700 27px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif';x.textBaseline="alphabetic";let s=26;while(x.measureText(title).width>L-32&&s>12)x.font=x.font.replace(/\d+px/,s--+"px");if(q.round){x.textAlign="center";x.fillText(title,L/2,W-10)}else x.fillText(title,pad,W-10)}return c}
-function refresh(){const q=LOOKS[look],t=$("title").value.trim(),H=t?334:372,L=q.round?W:+$("len").value,c=draw(look,L,H,$("det").value/10,t);
-  const[r,z]=cv(W,L);z.translate(W,0);z.rotate(Math.PI/2);z.drawImage(c,0,0);img=fromCanvas(r,!!q.dots,0);paint();$("len").disabled=!!q.round;if(!busy)say(`${(img.h/203).toFixed(1)} inches of paper`)}
+/* the pile of songs: name, caption, and the sound kept small */
+let songs=[],now=-1;const MOST=12,TALL=5900,shrink=x=>Int16Array.from(x,v=>v*32000),grow_=x=>Float32Array.from(x,v=>v/32000);
+function one(t){const q=LOOKS[look],H=t?334:372,L=q.round?W:+$("len").value,c=draw(look,L,H,$("det").value/10,t);
+  const[r,z]=cv(W,L);z.translate(W,0);z.rotate(Math.PI/2);z.drawImage(c,0,0);return fromCanvas(r,!!q.dots,0)}
+function refresh(){const all=songs.length>1&&$("every").checked;let left=0;
+  if(all){const was=snd,A=[];let h=0;for(const s of songs){snd=grow_(s.x);const m=one(s.t);if(h+m.h+24>TALL){left=songs.length-A.length;break}A.push(m);h+=m.h+24}snd=was;
+    img=blank(h);let y=0;for(const m of A){img.b.set(m.b,y*48);y+=m.h;for(let i=0;i<48;i+=2)for(let k=11;k<13;k++)img.b[(y+k)*48+i]=255;y+=24}}
+  else img=one($("title").value.trim());
+  paint();$("len").disabled=!!LOOKS[look].round;if(!busy)say((all?`${songs.length-left} songs, `:"")+`${(img.h/203).toFixed(1)} inches of paper`+(left?`. The last ${left} didn't fit. Choose shorter paper, or print them after.`:""))}
+function pile(){const S=$("songs");S.textContent="";$("pile").hidden=songs.length<2;songs.forEach((s,i)=>{const b=document.createElement("button");b.textContent=s.t||s.n;b.setAttribute("aria-pressed",i===now);b.onclick=()=>choose(i);S.append(b)})}
+function choose(i){stop();now=i;const s=songs[i];snd=grow_(s.x);$("title").value=s.t;$("which").textContent=`${s.n}, ${(snd.length/SR).toFixed(0)} seconds`;pile();refresh();thumbs();buttons()}
 function thumbs(){document.querySelectorAll("#looks canvas").forEach((t,k)=>{const L=LOOKS[k].round?W:900,c=draw(k,L,372,.5,"");t.width=900;t.height=W;const x=t.getContext("2d");x.fillStyle="#fcfdfc";x.fillRect(0,0,900,W);x.drawImage(c,(900-L)/2,0)})}
 function take(y,name){const q=y&&trim(y);if(!q||q.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}stop();snd=q;label=name;$("which").textContent=`${label}, ${(q.length/SR).toFixed(1)} seconds`;refresh();thumbs();buttons()}
 /* ---------- talking to the printer ---------- */
 const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
+const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{}})(),hear_=(t,n,f)=>{if(t.addEventListener)t.addEventListener(n,f);else t["on"+n]=f};
 let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
 function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
 function buttons(){$("all").hidden=!!out;const on=!!out&&!busy;$("print").disabled=!on||!snd;$("hello").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
@@ -138,7 +149,7 @@ async function send(a){a=Uint8Array.from(a);let i=0;
     if(!out)throw Error("gone");
     if(credits!==null&&credits<=0){let ok=false;await Promise.race([new Promise(r=>wake.push(()=>{ok=true;r()})),sleep(3000)]);if(!ok)credits=1;continue}
     const part=a.slice(i,i+size);
-    try{out.properties.writeWithoutResponse?await out.writeValueWithoutResponse(part):await out.writeValueWithResponse(part)}
+    try{await(out.writeValueWithoutResponse&&(!out.properties||out.properties.writeWithoutResponse!==false)?out.writeValueWithoutResponse(part):out.writeValueWithResponse?out.writeValueWithResponse(part):out.writeValue(part))}
     catch(err){if(size>20&&out){size=size>100?100:20;await sleep(60);continue}throw err}
     i+=part.length;send.count+=part.length;
     if(credits!==null)credits--;else await sleep(12)}}
@@ -150,16 +161,16 @@ window.holding=()=>out&&!busy?{dev,c:credits,s:size}:null;window.isBusy=()=>busy
 window.leave=()=>{try{stop()}catch{}out=null;$("who").textContent="no printer yet";buttons()};
 window.adopt=h=>{keep=h;return connect(false,h.dev)};
 async function connect(any,given){
-  if(!navigator.bluetooth){say($("save")?"This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.":"This device can't talk to the printer. Use your Android phone or a laptop for that part.",true);return}
+  if(!(navigator.bluetooth||BT)){say($("save")?"This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.":"This device can't talk to the printer. Use your Android phone or a laptop for that part.",true);return}
   try{
     const o={optionalServices:[U("ff00")]};
     if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
-    dev=given||await navigator.bluetooth.requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
-    dev.ongattserverdisconnected=()=>{out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)};
+    dev=given||await(navigator.bluetooth||BT).requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
+    hear_(dev,"gattserverdisconnected",()=>{if(!out)return;out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)});
     credits=given?keep.c:null;size=given?keep.s:100;
-    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=await s.getCharacteristics(),by=n=>cs.find(c=>c.uuid===U(n));
+    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=[],by=n=>cs.find(c=>c.uuid.toLowerCase()===U(n));for(const n of["ff01","ff02","ff03"])try{cs.push(await s.getCharacteristic(U(n)))}catch{}
     if(!by("ff02"))throw Error("no writer");
-    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c&&(c.properties.notify||c.properties.indicate)){c.oncharacteristicvaluechanged=f;await c.startNotifications()}}
+    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c){hear_(c,"characteristicvaluechanged",f);await c.startNotifications()}}
     out=by("ff02");await sleep(400);
     const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
     $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say(given?"Printer is ready.":"Connected. Ready to print.");
@@ -188,16 +199,21 @@ async function print(im,show){
 function stop(){if(voice){const v=voice;voice=null;try{v.stop()}catch{}}$("play").textContent="Play it"}
 $("play").onclick=async()=>{if(voice)return stop();AC=AC||new AudioContext();await AC.resume();const b=AC.createBuffer(1,snd.length,SR);b.copyToChannel(snd.map(v=>v*.8),0);const v=AC.createBufferSource();v.buffer=b;v.connect(AC.destination);v.onended=()=>{if(voice===v)stop()};voice=v;v.start();$("play").textContent="Stop"};
 async function decode(blob){const b=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer()),n=Math.min(b.length,SR*300),y=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<n;i++)y[i]+=q[i]/b.numberOfChannels}return y}
-$("own").onchange=async e=>{const f=e.target.files[0];if(!f)return;say("Listening to it…");try{take(await decode(f),f.name.replace(/\.[^.]+$/,""))}catch{say("I can't open that kind of sound. Try a WAV or MP3.",true)}};
+$("own").onchange=async e=>{const F=[...e.target.files];if(!F.length)return;stop();const bad=[];let over=0;if(F.length===1)songs=[];
+  for(const[i,f]of F.entries()){if(songs.length>=MOST){over=F.length-i;break}say(F.length>1?`Listening to song ${i+1} of ${F.length}…`:"Listening to it…");await sleep(30);
+    try{const y=trim(await decode(f));if(!y||y.length<SR*.1)throw 0;const n=f.name.replace(/\.[^.]+$/,"");songs.push({n,t:n.replace(/[_]+/g," ").trim().slice(0,40),x:shrink(y)})}catch{bad.push(f.name)}}
+  e.target.value="";if(!songs.length){say("I can't open that kind of sound. Try a WAV, MP3 or M4A.",true);return}
+  choose(F.length===1?0:Math.max(0,now<0?0:Math.min(now,songs.length-1)));if(bad.length)say(`I couldn't open ${bad.join(", ")}.`,true);else if(over)say(`Twelve songs at a time is the most. ${over} left for the next batch.`,true)};
+$("clear").onclick=()=>{songs=songs.slice(now,now+1);choose(0)};$("every").onchange=refresh;
 let mr=null,clock=0;
 $("rec").onclick=async()=>{if(mr){mr.stop();return}stop();let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch{say("The browser didn't let me use the microphone. Allow it, or choose a file instead.",true);return}
   const bits=[],t0=Date.now();mr=new MediaRecorder(st);mr.ondataavailable=e=>bits.push(e.data);
-  mr.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());const kind=mr.mimeType;mr=null;$("rec").className="main";$("rec").textContent="Record again";say("Listening to it…");try{take(await decode(new Blob(bits,{type:kind})),"your recording")}catch{say("That recording didn't work. Try once more.",true)}};
+  mr.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());const kind=mr.mimeType;mr=null;$("rec").className="main";$("rec").textContent="Record again";say("Listening to it…");try{songs=[];now=-1;pile();$("title").value="";take(await decode(new Blob(bits,{type:kind})),"your recording")}catch{say("That recording didn't work. Try once more.",true)}};
   mr.start();$("rec").className="main on";const tell=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tell();clock=setInterval(tell,250)};
 /* ---------- controls ---------- */
 LOOKS.forEach((q,k)=>{const b=document.createElement("button"),n=document.createElement("b"),s=document.createElement("span");n.textContent=q.n;s.textContent=q.say;b.append(document.createElement("canvas"),n,s);b.setAttribute("aria-pressed",k===look);b.onclick=()=>{if(busy)return;look=k;document.querySelectorAll("#looks button").forEach((o,i)=>o.setAttribute("aria-pressed",i===k));refresh()};$("looks").append(b)});
 let later;const soon=()=>{clearTimeout(later);later=setTimeout(()=>{if(!busy)refresh()},120)};
-$("len").onchange=soon;$("det").oninput=soon;$("title").oninput=soon;
+$("len").onchange=soon;$("det").oninput=soon;$("title").oninput=()=>{if(songs[now]){songs[now].t=$("title").value.trim();pile()}soon()};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
 $("print").onclick=()=>{refresh();print(img,true)};$("hello").onclick=()=>print(words("hello, wave",48),false);
 $("save").onclick=()=>{refresh();const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
