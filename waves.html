@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wave Press</title>
+<script>if(parent!==window)document.documentElement.className="in"</script>
 <style>
 :root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e}
 *{box-sizing:border-box}
@@ -35,6 +36,7 @@ label{display:flex;align-items:center;gap:10px}
 #looks b{display:block;font-size:19px;padding:8px 14px 0}#looks span{display:block;color:var(--soft);font-size:15px;padding:0 14px 12px}
 input[type=range]{accent-color:var(--ink);width:180px;height:32px}
 @media(max-width:600px){#looks{grid-template-columns:1fr 1fr}#looks span{display:none}#looks b{padding-bottom:10px}canvas#paper{height:150px}}
+[hidden]{display:none!important}html.in h1{display:none}html.in header{padding-top:12px;padding-bottom:12px}html.in #who{margin-right:auto}
 </style></head><body>
 <header><h1>Wave Press</h1><span id="who" class="soft">no printer yet</span>
 <button id="connect" class="main">Connect printer</button><button id="all">Show every device</button></header>
@@ -124,7 +126,7 @@ function take(y,name){const q=y&&trim(y);if(!q||q.length<SR*.1){say("I couldn't 
 const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
 let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
 function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
-function buttons(){const on=!!out&&!busy;$("print").disabled=!on||!snd;$("hello").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+function buttons(){$("all").hidden=!!out;const on=!!out&&!busy;$("print").disabled=!on||!snd;$("hello").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
 const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
 function onCredit(e){const b=bytes(e.target.value);
   if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
@@ -142,20 +144,25 @@ async function send(a){a=Uint8Array.from(a);let i=0;
     if(credits!==null)credits--;else await sleep(12)}}
 send.count=0;
 async function ask(cmd){inbox=[];await send(cmd);return reply(900)}
-async function connect(any){
-  if(!navigator.bluetooth){say("This browser can't use Bluetooth. Open this page in Chrome or Edge on your Windows laptop.",true);return}
+let keep=null;
+/* one printer shared by every tab of the app */
+window.holding=()=>out&&!busy?{dev,c:credits,s:size}:null;window.isBusy=()=>busy;
+window.leave=()=>{try{stop()}catch{}out=null;$("who").textContent="no printer yet";buttons()};
+window.adopt=h=>{keep=h;return connect(false,h.dev)};
+async function connect(any,given){
+  if(!navigator.bluetooth){say($("save")?"This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.":"This device can't talk to the printer. Use your Android phone or a laptop for that part.",true);return}
   try{
     const o={optionalServices:[U("ff00")]};
     if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
-    dev=await navigator.bluetooth.requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
+    dev=given||await navigator.bluetooth.requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
     dev.ongattserverdisconnected=()=>{out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)};
-    credits=null;size=100;
+    credits=given?keep.c:null;size=given?keep.s:100;
     const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=await s.getCharacteristics(),by=n=>cs.find(c=>c.uuid===U(n));
     if(!by("ff02"))throw Error("no writer");
     for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c&&(c.properties.notify||c.properties.indicate)){c.oncharacteristicvaluechanged=f;await c.startNotifications()}}
     out=by("ff02");await sleep(400);
     const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
-    $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say("Connected. Try the tiny test print first.");
+    $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say(given?"Printer is ready.":"Connected. Ready to print.");
   }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If it wasn't listed, try Show every device.");
     else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
   busy=false;buttons()}

@@ -1,177 +1,42 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Zebra Press</title>
+<meta name="theme-color" content="#14181a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zebra Press">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e}
-*{box-sizing:border-box}
-body{margin:0;background:var(--table);color:var(--ink);font:17px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;min-height:100vh}
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:18px clamp(16px,4vw,48px)}
-h1{font-size:26px;margin:0;font-weight:700;margin-right:auto}
-button,select{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;cursor:pointer;min-height:44px}
-button:hover:not(:disabled){background:#ffffff70}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
-button:disabled{opacity:.4;cursor:default}
-button.main{background:var(--ink);color:var(--paper);font-weight:600}
-button.main:hover:not(:disabled){background:#2c3538}
-#feed{background:var(--ink);padding:0;overflow-x:auto;overflow-y:hidden}
-#slot{padding:22px clamp(16px,4vw,48px);min-width:min-content}
-canvas#paper{display:block;background:var(--paper);height:192px;width:auto}
-#bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:16px clamp(16px,4vw,48px);border-bottom:1.5px solid var(--line)}
-#say{flex:1 1 260px;min-height:1.45em}
-#say.bad{color:#8c1610;font-weight:600}
-main{padding:22px clamp(16px,4vw,48px) 60px;max-width:900px}
-nav{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
-nav button{border-color:transparent;color:var(--soft)}
-nav button[aria-selected=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
-.piece{display:grid;grid-template-columns:6.5em 1fr 1fr 44px;gap:8px 18px;align-items:center;padding:8px 0;border-bottom:1.5px solid var(--line)}
-.piece b{font-size:19px}
-.step{display:flex;align-items:center;gap:8px}
-.step span{min-width:4.6em;text-align:center}
-.step button,.x{padding:0;width:44px}
-label{display:flex;align-items:center;gap:10px}
-textarea{width:100%;min-height:110px;font:inherit;font-size:20px;padding:12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
-input[type=range]{accent-color:var(--ink);width:180px;height:32px}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
-p{margin:0 0 16px;max-width:60ch}.soft{color:var(--soft)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;height:100dvh;background:#14181a;color:#fcfdfc;font:18px/1.35 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top)}
+nav{display:flex;align-items:stretch}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:56px;padding:0 14px}
+nav button{flex:1;max-width:190px;color:#a9b4b1;border-bottom:4px solid transparent}
+nav button[aria-selected=true]{color:#fcfdfc;font-weight:700;border-color:#fcfdfc}
+nav button:disabled{opacity:.4}
+button:focus-visible{outline:3px solid #ff8d84;outline-offset:-4px}
+#tip{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;background:#fcfdfc;color:#14181a;padding:8px 16px}
+#tip p{margin:0;flex:1 1 220px}#tip button{min-height:44px;border-radius:6px}#get{background:#14181a;color:#fcfdfc;font-weight:600}
+main{flex:1;position:relative;background:#cfd6d3}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 [hidden]{display:none!important}
-@media(max-width:600px){.piece{grid-template-columns:1fr 44px}.piece .step{grid-column:1/-1}.piece .x{grid-row:1;grid-column:2}canvas#paper{height:140px}}
 </style></head><body>
-<header><h1>Zebra Press</h1><span id="who" class="soft">no printer yet</span>
-<button id="connect" class="main">Connect printer</button><button id="all">Show every device</button></header>
-<div id="feed" tabindex="0" aria-label="Paper preview"><div id="slot"><canvas id="paper"></canvas></div></div>
-<div id="bar"><button id="print" class="main" disabled>Print</button><button id="hello" disabled>Tiny test print</button>
-<label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label>
-<span id="say" role="status" aria-live="polite"></span></div>
-<main>
-<nav role="tablist"><button role="tab" data-t="strip" aria-selected="true">Drone strip</button><button role="tab" data-t="pic" aria-selected="false">Picture</button><button role="tab" data-t="words" aria-selected="false">Words</button></nav>
-<section id="strip">
-<div class="row" id="add"></div><div id="list"></div>
-<div class="row" style="margin-top:18px"><label>Each drone <select id="len"><option value="35">short</option><option value="55" selected>medium</option><option value="100">long</option></select></label>
-<label>Melting <select id="melt"><option value="12">quick</option><option value="22" selected>slow</option><option value="45">very slow</option></select></label><button id="luck">Surprise me</button></div>
-</section>
-<section id="pic" hidden><div class="row"><input type="file" id="file" accept="image/*" aria-label="Choose a picture"></div>
-<div class="row"><label>Brightness <input type="range" id="bri" min="-100" max="100" value="0"></label><label><input type="checkbox" id="dots" checked> soft dots</label><label><input type="checkbox" id="turn"> sideways</label></div>
-<p class="soft">Turn off soft dots for barcodes, drawings and anything that should stay crisp.</p></section>
-<section id="words" hidden><div class="row"><textarea id="text" aria-label="Words to print">music makes itself</textarea></div>
-<div class="row"><label>Size <input type="range" id="size" min="20" max="220" value="64"></label><label><input type="checkbox" id="long" checked> run along the paper</label></div></section>
-</main>
+<nav role="tablist"><button role="tab" data-p="strips">Drones</button><button role="tab" data-p="spells">Spells</button><button role="tab" data-p="waves">Waves</button></nav>
+<div id="tip" hidden><p id="how"></p><button id="get">Get the app</button><button id="no">Not now</button></div>
+<main id="stage"></main>
 <script>
 "use strict";
-const $=i=>document.getElementById(i),W=384,D=8,sleep=t=>new Promise(r=>setTimeout(r,t));
-/* ---------- drone strips ---------- */
-const PAT="212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232";
-const NAMES=["HOLLOW","HONEY","DUSK","PALE"];
-const PITCH=[[8,"1/2"],[9,"3/4"],[0,"home"],[1,"9/8"],[2,"5/4"],[3,"4/3"],[4,"3/2"],[5,"5/3"],[6,"7/4"],[7,"double"]];
-let pieces=[{d:1,p:2,t:5},{d:2,p:2,t:4},{d:3,p:2,t:6},{d:4,p:2,t:7}];
-const codeOf=q=>[7*10+q.d,PITCH[q.p][0]*10+q.t];
-function edges([a,b]){const e=[0];let x=0;const add=s=>{for(const c of s)e.push(x+=+c)};
-  for(const v of[105,a,b,(105+a+2*b)%103])add(PAT.substr(v*6,6));add("2331112");return e}
-function rnd(s){return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
-function blank(h){return{h,b:new Uint8Array(48*h)}}
-function makeStrip(){
-  const M=4,X=(W-57*M)/2,fr=14*D,hold=$("len").value*D,mm=$("melt").value*D,n=pieces.length;
-  if(!n)return blank(80);
-  const im=blank(2*fr+n*hold+(n-1)*mm),E=pieces.map(q=>edges(codeOf(q)));let y=0;const r=rnd(7),a=E[0].map(r),z=E[0].map(r);
-  const row=(e,ok)=>{for(let k=0;k<32;k+=2)if(!ok||ok(k))for(let x=Math.round(X+e[k]*M),x2=Math.round(X+e[k+1]*M);x<x2;x++)im.b[y*48+(x>>3)]|=128>>(x&7);y++};
-  for(let i=0;i<fr;i++)row(E[0],k=>a[k]<i/fr);
-  E.forEach((e,j)=>{for(let i=0;i<hold;i++)row(e);const f=E[j+1];
-    if(f)for(let i=0;i<mm;i++){const t=i/mm;row(e.map((v,k)=>{let u=Math.min(1,Math.max(0,t+(-.18+.36*k/31)*Math.sin(Math.PI*t)));u=u*u*(3-2*u);return v+(f[k]-v)*u}))}});
-  for(let i=0;i<fr;i++)row(E[n-1],k=>z[k]<1-i/fr);
-  return im}
-/* ---------- pictures and words ---------- */
-let photo=null;
-function fromCanvas(c,dots,bri){const w=c.width,h=c.height,p=c.getContext("2d").getImageData(0,0,w,h).data,g=new Float32Array(w*h),im=blank(h);
-  for(let i=0;i<w*h;i++){const a=p[i*4+3]/255;g[i]=(.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])*a+255*(1-a)+bri}
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,on=g[i]<128,e=(g[i]-(on?0:255))/16;if(on)im.b[y*48+(x>>3)]|=128>>(x&7);
-    if(dots){if(x+1<w)g[i+1]+=e*7;if(y+1<h){if(x)g[i+w-1]+=e*3;g[i+w]+=e*5;if(x+1<w)g[i+w+1]+=e}}}
-  return im}
-function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";return[c,x]}
-function makePic(){if(!photo)return blank(200);const s=$("turn").checked,pw=s?photo.height:photo.width,ph=s?photo.width:photo.height;
-  const h=Math.max(1,Math.min(6000,Math.round(ph*W/pw))),[c,x]=cv(W,h);
-  if(s){x.translate(W,0);x.rotate(Math.PI/2);x.drawImage(photo,0,0,h,W)}else x.drawImage(photo,0,0,W,h);
-  return fromCanvas(c,$("dots").checked,+$("bri").value)}
-function words(text,size,along){const font=`700 ${size}px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif`,[,m]=cv(8,8);m.font=font;let L=text.split("\n");const lh=Math.round(size*1.2);
-  if(along){const w=Math.min(6000,Math.ceil(Math.max(8,...L.map(l=>m.measureText(l).width)))+48),[c,x]=cv(W,w);x.translate(W,0);x.rotate(Math.PI/2);x.font=font;x.textBaseline="middle";
-    L.forEach((l,i)=>x.fillText(l,24,W/2+(i-(L.length-1)/2)*lh));return fromCanvas(c,false,0)}
-  const out=[];for(const l of L){let cur="";for(const word of l.split(" ")){const t=cur?cur+" "+word:word;if(cur&&m.measureText(t).width>W-16){out.push(cur);cur=word}else cur=t}out.push(cur)}
-  const[c,x]=cv(W,Math.min(6000,out.length*lh+24));x.font=font;x.textBaseline="middle";out.forEach((l,i)=>x.fillText(l,8,12+(i+.5)*lh));return fromCanvas(c,false,0)}
-/* ---------- the paper on screen: exactly the dots that get printed ---------- */
-let tab="strip",img;
-function paint(done=0){const c=$("paper"),h=img.h;if(c.width!==h||c.height!==W){c.width=h;c.height=W}
-  const x=c.getContext("2d"),o=x.createImageData(h,W),p=new Uint32Array(o.data.buffer);
-  for(let y=0;y<h;y++){const back=y<done?0xffb9c4f2:0xfffcfdfc;for(let q=0;q<W;q++)p[(W-1-q)*h+y]=img.b[y*48+(q>>3)]&(128>>(q&7))?0xff1a1814:back}
-  x.putImageData(o,0,0)}
-function refresh(){img=tab==="strip"?makeStrip():tab==="pic"?makePic():words($("text").value,+$("size").value,$("long").checked);paint();
-  if(!busy)say(tab==="pic"&&!photo?"Choose a picture to begin.":`${(img.h/80).toFixed(1)} cm of paper (${(img.h/203).toFixed(1)} inches)`)}
-/* ---------- talking to the printer ---------- */
-const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
-let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
-function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
-function buttons(){const on=!!out&&!busy;$("print").disabled=!on||(tab==="pic"&&!photo)||(tab==="strip"&&!pieces.length);$("hello").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
-const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
-function onCredit(e){const b=bytes(e.target.value);
-  if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
-  else if(b[0]===2&&b.length>=3){const n=b[1]|b[2]<<8;if(n>=20)size=Math.min(n,200)}}
-function onReply(e){const b=[...bytes(e.target.value)];if(mail.length)mail.shift()(b);else inbox.push(b)}
-function reply(ms){if(inbox.length)return Promise.resolve(inbox.shift());return new Promise(r=>{const f=b=>{clearTimeout(t);r(b)},t=setTimeout(()=>{mail=mail.filter(m=>m!==f);r(null)},ms);mail.push(f)})}
-async function send(a){a=Uint8Array.from(a);let i=0;
-  while(i<a.length){
-    if(!out)throw Error("gone");
-    if(credits!==null&&credits<=0){let ok=false;await Promise.race([new Promise(r=>wake.push(()=>{ok=true;r()})),sleep(3000)]);if(!ok)credits=1;continue}
-    const part=a.slice(i,i+size);
-    try{out.properties.writeWithoutResponse?await out.writeValueWithoutResponse(part):await out.writeValueWithResponse(part)}
-    catch(err){if(size>20&&out){size=size>100?100:20;await sleep(60);continue}throw err}
-    i+=part.length;send.count+=part.length;
-    if(credits!==null)credits--;else await sleep(12)}}
-send.count=0;
-async function ask(cmd){inbox=[];await send(cmd);return reply(900)}
-async function connect(any){
-  if(!navigator.bluetooth){say("This browser can't use Bluetooth. Open this page in Chrome or Edge on your Windows laptop.",true);return}
-  try{
-    const o={optionalServices:[U("ff00")]};
-    if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
-    dev=await navigator.bluetooth.requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
-    dev.ongattserverdisconnected=()=>{out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)};
-    credits=null;size=100;
-    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=await s.getCharacteristics(),by=n=>cs.find(c=>c.uuid===U(n));
-    if(!by("ff02"))throw Error("no writer");
-    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c&&(c.properties.notify||c.properties.indicate)){c.oncharacteristicvaluechanged=f;await c.startNotifications()}}
-    out=by("ff02");await sleep(400);
-    const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
-    $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say("Connected. Try the tiny test print first.");
-  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If it wasn't listed, try Show every device.");
-    else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
-  busy=false;buttons()}
-async function print(im,show){
-  busy=true;buttons();
-  try{
-    const st=await ask([16,255,64]);
-    if(st&&st.length===1){const b=st[0];if(b&2)throw Error("The lid is open.");if(b&4)throw Error("It's out of paper.");if(b&0x50)throw Error("It's too hot. Give it a few minutes to cool down.");if(b&8)throw Error("The battery is too low. Plug it in for a while.")}
-    const total=im.b.length;inbox=[];
-    await send([16,255,16,0,+$("dark").value]);await reply(700);
-    await send(new Uint8Array(12));await send([16,255,241,3]);
-    await send([29,118,48,0,48,0,im.h&255,im.h>>8]);
-    const from=send.count,timer=setInterval(()=>{const f=Math.min(1,(send.count-from)/total);say(`Printing ${Math.round(f*100)}%. Keep this page in front.`);if(show)paint(f*im.h)},150);
-    try{await send(im.b)}finally{clearInterval(timer)}
-    if(show)paint(im.h);
-    await send([27,74,100]);inbox=[];await send([16,255,241,69]);say("Finishing…");
-    const ok=await reply(8000+im.h*10);await sleep(600);
-    say(ok?"Done. Tear it off gently.":"Everything was sent. If nothing came out, tell Claude exactly that.");
-  }catch(e){say(out?e.message:"The printer disconnected partway. Switch it off and on, then connect again.",true)}
-  if(show&&img)paint();busy=false;buttons()}
-/* ---------- controls ---------- */
-function step(get,set,name){const d=document.createElement("div");d.className="step";const b=(t,n,l)=>{const q=document.createElement("button");q.textContent=t;q.setAttribute("aria-label",l+" "+name);q.onclick=()=>{set(n);list();refresh()};return q};
-  const s=document.createElement("span");s.textContent=get();d.append(b("−",-1,"lower"),s,b("+",1,"raise"));return d}
-function list(){const L=$("list");L.textContent="";pieces.forEach((q,i)=>{const r=document.createElement("div");r.className="piece";const n=document.createElement("b");n.textContent=NAMES[q.d-1];
-  const x=document.createElement("button");x.className="x";x.textContent="×";x.setAttribute("aria-label","remove "+NAMES[q.d-1]);x.onclick=()=>{pieces.splice(i,1);list();refresh();buttons()};
-  r.append(n,step(()=>PITCH[q.p][1],v=>q.p=Math.min(9,Math.max(0,q.p+v)),"pitch"),step(()=>q.t<4?"dark "+q.t:q.t<7?"warm "+q.t:"bright "+q.t,v=>q.t=Math.min(9,Math.max(0,q.t+v)),"tone"),x);L.append(r)})}
-NAMES.forEach((n,i)=>{const b=document.createElement("button");b.textContent="+ "+n;b.onclick=()=>{if(pieces.length>=12){say("Twelve is the most for one strip.");return}pieces.push({d:i+1,p:2,t:5});list();refresh();buttons()};$("add").append(b)});
-$("luck").onclick=()=>{const R=n=>Math.floor(Math.random()*n);let last=0;pieces=Array.from({length:3+R(4)},()=>{let d;do d=1+R(4);while(d===last);last=d;return{d,p:R(3)?[0,1,2,3,5,6][R(6)]:2,t:2+R(6)}});list();refresh();buttons()};
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(busy)return;tab=b.dataset.t;document.querySelectorAll("nav button").forEach(q=>{q.setAttribute("aria-selected",q===b);$(q.dataset.t).hidden=q!==b});refresh();buttons()});
-["len","melt","dots","turn","long"].forEach(i=>$(i).onchange=refresh);["bri","size","text"].forEach(i=>$(i).oninput=refresh);
-$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=await createImageBitmap(f);refresh();buttons()}catch{say("I can't open that kind of picture. Try a JPG or PNG.",true)}};
-$("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
-$("print").onclick=()=>print(img,true);$("hello").onclick=()=>print(words("hello, zebra",48,false),false);
-list();refresh();buttons();
+const $=i=>document.getElementById(i),frames={},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},get=k=>{try{return localStorage.getItem(k)}catch{return null}};
+let cur=null;
+function open_(p){if(p===cur)return;const old=frames[cur]&&frames[cur].contentWindow;if(old&&old.isBusy&&old.isBusy())return;const held=old&&old.holding&&old.holding();if(old&&old.leave)old.leave();
+  cur=p;put("tab",p);document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===p));
+  let f=frames[p];const hand=()=>{if(held&&f.contentWindow.adopt)f.contentWindow.adopt(held)};
+  if(!f){f=frames[p]=document.createElement("iframe");f.title=p;f.allow="bluetooth; microphone; autoplay; web-share";f.onload=hand;f.src=p+".html";$("stage").append(f)}else hand();
+  for(const k in frames)frames[k].hidden=k!==p}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>open_(b.dataset.p));
+const want=location.hash.slice(1),last=get("tab"),ok=["strips","spells","waves"];open_(ok.includes(want)?want:ok.includes(last)?last:"strips");
+/* becoming an app */
+const inside=matchMedia("(display-mode: standalone)").matches||navigator.standalone,apple=/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);let ask=null;
+const tip=(t,b)=>{if(inside||get("tip")==="no")return;$("how").textContent=t;$("get").hidden=!b;$("tip").hidden=false};
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;tip("Put Zebra Press on this device, with its own icon.",true)});
+if(apple)tip("Tap the Share button, then Add to Home Screen, to keep Zebra Press as an app.",false);
+$("get").onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;$("tip").hidden=true};$("no").onclick=()=>{put("tip","no");$("tip").hidden=true};
+addEventListener("appinstalled",()=>$("tip").hidden=true);
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
