@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Press</title>
+<script>if(parent!==window)document.documentElement.className="in"</script>
+<style>
+:root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e;--side:clamp(16px,4vw,48px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--table);color:var(--ink);font:17px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;min-height:100vh}
+h1{font-size:26px;margin:0;padding:18px var(--side) 0;font-weight:700}html.in h1{display:none}
+h2{font-size:20px;margin:0 0 6px}p{margin:0 0 14px;max-width:60ch}.soft{color:var(--soft)}
+.lead{margin:0;padding:14px var(--side)}
+button,select{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;cursor:pointer;min-height:44px}
+button:hover{background:#ffffff70}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+#stage{background:var(--ink);height:min(46vh,430px);min-height:250px}
+#view{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}#view:active{cursor:grabbing}
+#bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px var(--side);border-bottom:1.5px solid var(--line)}
+#bar label{flex:1 1 220px;max-width:440px}#say{flex:1 1 240px}
+label{display:flex;align-items:center;gap:10px;min-width:0}input[type=range]{accent-color:var(--ink);flex:1;min-width:0;height:44px}
+main{padding:24px var(--side) 60px;max-width:900px}
+section{padding-bottom:24px}
+a.file{display:inline-flex;align-items:center;min-height:48px;padding:10px 18px;border-radius:6px;background:var(--ink);color:var(--paper);font-weight:600;text-decoration:none}a.file:hover{background:#2c3538}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.row button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:600}
+ol{margin:0;padding-left:1.4em;max-width:58ch}li{margin-bottom:8px}
+[hidden]{display:none!important}
+</style></head><body>
+<h1>3D Press</h1>
+<p class="lead">The swell is a wave-shaped stand for your scroll. Print it on a 3D printer, then wind your zine over the crest.</p>
+<div id="stage"><canvas id="view" tabindex="0" role="img" aria-label="The swell with your zine on it. Drag, or use the arrow keys, to turn it."></canvas></div>
+<div id="bar"><label>Wind <input type="range" id="wind" min="0" max="1000" value="0"></label><button id="drift">Let it drift</button><span id="say" class="soft" role="status" aria-live="polite">Drag the swell to turn it around.</span></div>
+<main>
+<section><h2>1. Print the little test curl</h2><p>It takes about 2 grams. Press the wide foot of a knob into it. It should click in, turn stiffly and stay where you stop.</p>
+<div class="row"><a class="file" id="curl" download>Get the test curl</a></div></section>
+<section><h2>2. Pick the grip</h2><p>Start with medium. If the test curl felt loose, pick firm. If the knob was hard to press in or turn, pick gentle. The test curl changes too, so you can try it again.</p>
+<div class="row" id="grips"><button value="gentle">Gentle</button><button value="medium">Medium</button><button value="firm">Firm</button></div></section>
+<section><h2>3. Print the swell</h2><p>One piece, about 33 grams. It is already lying the right way, and needs no supports.</p>
+<div class="row"><a class="file" id="big" download>Get the swell</a></div></section>
+<section><h2>4. Print two scroll handles</h2><p>Skip this if you already have them. About 32 grams for the pair. Push a knob onto each end of a rod.</p>
+<div class="row"><a class="file" href="3d/handles.3mf" download="scroll-handles.3mf">Get the handles</a></div></section>
+<section><h2>5. Put your scroll on</h2><ol>
+<li>In the Zine tab, choose Journey scroll, then print it.</li>
+<li>Slide each end of the print through the slit in a handle. Wind it with the art facing out.</li>
+<li>Press both handles into the dips from above, with the paper over the crest.</li>
+<li>Turn a knob, and the art slides by.</li></ol>
+<p class="soft" style="margin-top:12px">Each end needs about 30 mm of blank paper to hold on to. Journey scroll leaves 20 mm, so about 10 mm of art at each end stays tucked in. The swell is open, so keep your print out of strong light when you are done.</p></section>
+<section style="padding:0"><h2>Opening the files</h2><p>They are 3MF files for Bambu Studio on your computer. Open Zebra Press there, get the file, open it, choose your printer and PLA, then slice and print.</p>
+<p class="soft">This is a first version, and nobody has printed it yet. Start with the test curl.</p></section>
+</main>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),get=k=>{try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+/* which files to hand over */
+let grip=["gentle","medium","firm"].includes(get("swell-grip"))?get("swell-grip"):"medium";
+function files(){const s=grip==="medium"?"":"-"+grip;for(const[i,f]of[["curl","test-curl"],["big","swell"]]){$(i).href=`3d/${f}${s}.3mf`;$(i).download=`${f}-${grip}.3mf`}
+  $("curl").textContent=`Get the test curl, ${grip}`;$("big").textContent=`Get the swell, ${grip}`;for(const b of $("grips").children)b.setAttribute("aria-pressed",b.value===grip)}
+$("grips").onclick=e=>{const b=e.target.closest("button");if(!b)return;grip=b.value;put("swell-grip",grip);files()};files();
+
+/* the picture. all sizes in mm: x along the paper, y to the back, z up */
+const DOT=1/8,THICK=.15,CORE=4.5,ENDS=30,AT=46,PI=Math.PI;
+const KNOB=[[0,0],[10.5,0],[11,.5],[11,1.8],[10.4,2.4],[9.69,2.85],[8.94,3.3],[8.49,3.75],[8.26,4.2],[7.74,4.65],[7.36,5.1],[7.63,5.55],[7.99,6],[7.94,6.9],[8.45,7.35],[8.97,7.8],[9.02,8.7],[9.47,9.15],[9.93,9.6],[9.92,10.5],[10.39,10.95],[10.81,11.4],[10.72,11.85],[10.55,12.3],[10.89,13.2],[10.41,13.65],[9.86,14.1],[9.57,15],[8.93,15.45],[8.31,15.9],[8.17,16.8],[7.75,17.25],[7.43,17.7],[7.81,18.6],[7.27,19.5],[7.81,20.4],[7.82,21.3],[8.4,21.75],[8.98,22.2],[8.99,23.1],[9.44,24],[8.96,24.45],[8.38,24.9],[8.04,25.8],[7.4,26.25],[6.81,26.7],[6.92,27.6],[6.32,28.5],[6.74,29.4],[6.41,30.3],[7.22,31.2],[6.96,32.1],[7.32,33],[6.92,33.45],[6.47,33.9],[6.45,34.8],[5.94,35.25],[5.46,35.7],[5.12,36.6],[4.62,37.05],[4.2,37.5],[2.9,38.6],[1.5,39.3],[0,39.5]];
+const CREST=[[-20.2,19.58],[-16.9,21.01],[-13.52,22.22],[-10.07,23.2],[-6.56,23.96],[-3.01,24.5],[.56,24.85],[4.15,25],[7.74,24.9],[11.3,24.45],[14.8,23.66],[18.2,22.5],[21.46,21],[24.56,19.18]];
+/* the paper pulled tight: the outer edge around both rolls and the crest */
+function taut(a,b){const P=[];for(let i=0;i<=40;i++)P.push([-AT+a*Math.sin(i/40*PI/2),a*Math.cos(i/40*PI/2)*1]);for(let i=0;i<=40;i++)P.unshift([-AT-a*Math.sin(i/40*PI/2),a*Math.cos(i/40*PI/2)]);
+  P.push(...CREST);for(let i=-40;i<=40;i++)P.push([AT+b*Math.sin(i/40*PI/2),b*Math.cos(i/40*PI/2)]);P.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);
+  const H=[];for(const p of P){while(H.length>1){const[u,v]=[H[H.length-2],H[H.length-1]];if((v[0]-u[0])*(p[1]-u[1])-(v[1]-u[1])*(p[0]-u[0])>=0)H.pop();else break}H.push(p)}
+  /* keep what lies between the two rolls */
+  let i=0,j=H.length-1;while(i<H.length-1&&Math.hypot(H[i+1][0]+AT,H[i+1][1])<a+.02)i++;while(j>0&&Math.hypot(H[j-1][0]-AT,H[j-1][1])<b+.02)j--;return H.slice(i,j+1)}
+const wound=l=>Math.sqrt(CORE*CORE+Math.max(0,l)*THICK/PI),angle=r=>2*PI/THICK*(r-CORE);
+const cv=$("view"),gl=cv.getContext("webgl",{antialias:true,alpha:false});let prog,U,swell=null,knob,barrel,sheet,tex,art=document.createElement("canvas"),ag=art.getContext("2d"),SRC=null,yaw=-.62,tilt=.6,alive=false;
+art.width=1024;art.height=512;
+function buf(v,i){const a=gl.createBuffer(),b=gl.createBuffer();const m={a,b,n:i.length};fillBuf(m,v,i);return m}
+function fillBuf(m,v,i){gl.bindBuffer(gl.ARRAY_BUFFER,m.a);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(i),gl.DYNAMIC_DRAW);m.n=i.length}
+/* spin an outline around y, like clay on a wheel */
+function lathe(O,n){const v=[],x=[];O.forEach(([r,y],k)=>{const p=O[Math.max(0,k-1)],q=O[Math.min(O.length-1,k+1)],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,nr=(q[1]-p[1])/l,ny=-(q[0]-p[0])/l;for(let i=0;i<=n;i++){const a=i/n*2*PI,c=Math.cos(a),s=Math.sin(a);v.push(r*c,y,r*s,nr*c,ny,nr*s,0,0);if(k&&i<n){const j=k*(n+1)+i;x.push(j,j+1,j-n-1,j+1,j-n,j-n-1)}}});return buf(v,x)}
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(prog,o)}
+function ready_(){prog=gl.createProgram();
+  sh(gl.VERTEX_SHADER,"attribute vec3 p,n;attribute vec2 t;uniform mat4 V;uniform vec4 M;uniform vec3 S;varying vec3 N;varying vec2 T;void main(){vec3 q=p*S,m=n;float c=cos(M.w),s=sin(M.w);q=vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c);m.y*=sign(S.y);m=vec3(m.x*c-m.z*s,m.y,m.x*s+m.z*c);N=m;T=t;gl_Position=V*vec4(q+M.xyz,1.);}");
+  sh(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 N;varying vec2 T;uniform vec3 C,E;uniform float A;uniform sampler2D I;void main(){vec3 n=normalize(N);if(A>.5&&dot(n,E)<0.)n=-n;float l=.42+.18*n.z+.46*max(0.,dot(n,normalize(vec3(-.45,-.65,.85))))+.16*max(0.,dot(n,normalize(vec3(.8,-.2,.3))));vec3 c=A>.5?texture2D(I,T).rgb:C;float g=pow(max(0.,dot(n,normalize(E+vec3(-.4,-.6,.8)))),24.)*(A>.5?0.:.14);gl_FragColor=vec4(c*min(l,1.08)+g,1.);}");
+  gl.bindAttribLocation(prog,0,"p");gl.bindAttribLocation(prog,1,"n");gl.bindAttribLocation(prog,2,"t");gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error("link");U=k=>gl.getUniformLocation(prog,k);U=Object.fromEntries(["V","M","S","C","E","A","I"].map(k=>[k,U(k)]));
+  knob=lathe(KNOB,36);barrel=lathe([[0,-28.5],[1,-28.5],[1,-28.49],[1,28.49],[1,28.5],[0,28.5]],40);sheet=buf([],[]);tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  const X=gl.getExtension("EXT_texture_filter_anisotropic");if(X)gl.texParameterf(gl.TEXTURE_2D,X.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(X.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  gl.enable(gl.DEPTH_TEST);gl.clearColor(.078,.094,.102,1);swell=null;alive=true}
+let shape=null;async function fetchShape(){if(!shape){const r=await fetch("3d/swell.mesh");if(!r.ok)throw 0;shape=await r.arrayBuffer()}
+  const[n,m]=new Uint32Array(shape,0,2),p=new Int16Array(shape,8,n*3),q=new Int8Array(shape,8+n*6,n*3),o=8+n*9,i=new Uint16Array(shape,o+o%2,m),v=[];for(let k=0;k<n;k++)v.push(p[k*3]/100,p[k*3+1]/100,p[k*3+2]/100,q[k*3]/120,q[k*3+1]/120,q[k*3+2]/120,0,0);swell=buf(v,i)}
+function put_(m,pos,turn,size,col,isArt){gl.bindBuffer(gl.ARRAY_BUFFER,m.a);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.b);for(const[i,n,o]of[[0,3,0],[1,3,12],[2,2,24]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,o)}
+  gl.uniform4f(U.M,...pos,turn);gl.uniform3f(U.S,...size);gl.uniform3f(U.C,...col);gl.uniform1f(U.A,isArt?1:0);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}
+const long=()=>SRC&&SRC.width>400?SRC.width*DOT:300;
+function draw(){pending=0;if(!alive||!cv.clientWidth)return;const r=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const L=long(),t=$("wind").value/1000,seen=106,go=Math.max(0,L-2*ENDS-seen),off=go?ENDS+t*go:(L-seen)/2,a=wound(off),b=wound(L-off-seen),line=taut(a,b);
+  let len=0;const at=line.map((p,i)=>len+=i?Math.hypot(p[0]-line[i-1][0],p[1]-line[i-1][1]):0),v=[],x=[];
+  line.forEach((p,i)=>{const q=line[Math.max(0,i-1)],s=line[Math.min(line.length-1,i+1)],l=Math.hypot(s[0]-q[0],s[1]-q[1])||1,nx=-(s[1]-q[1])/l,nz=(s[0]-q[0])/l;for(const y of[-28.5,28.5])v.push(p[0]+nx*.25,y,p[1]+nz*.25,nx,0,nz,at[i]/len,y<0?1:0);if(i){const k=i*2;x.push(k-2,k,k-1,k,k+1,k-1)}});fillBuf(sheet,v,x);
+  /* the zine itself, just the stretch that shows */
+  ag.globalCompositeOperation="source-over";ag.fillStyle="#f7f4ea";ag.fillRect(0,0,1024,512);if(SRC&&SRC.width>400){ag.globalCompositeOperation="multiply";const m=512*4.5/57;try{ag.drawImage(SRC,off/DOT,0,len/DOT,SRC.height,0,m,1024,512-2*m)}catch{}}
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);
+  /* a camera that keeps the whole thing in view at any turn */
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt),as=w/h,f=3.4,d=f*Math.max(80/as,58)*1.12+30,R=[cy,sy,0],F=[-sy*ct,cy*ct,-st],P=[-sy*st,cy*st,ct],n=50,z=1200,c0=[0,0,4],dot=(u,q)=>u[0]*q[0]+u[1]*q[1]+u[2]*q[2],e=c0.map((q,i)=>q-F[i]*d),A=(z+n)/(z-n),B=-2*z*n/(z-n),m=[];
+  for(let i=0;i<3;i++)m.push(R[i]*f/as,P[i]*f,F[i]*A,F[i]);m.push(-dot(R,e)*f/as,-dot(P,e)*f,-dot(F,e)*A+B,-dot(F,e));gl.uniformMatrix4fv(U.V,false,new Float32Array(m));gl.uniform3f(U.E,-F[0],-F[1],-F[2]);
+  if(swell)put_(swell,[0,0,0],0,[1,1,1],[.2,.62,.6]);const dark=[.24,.235,.23],cream=[.93,.91,.85];
+  for(const[X,r,g]of[[-AT,a,angle(a)],[AT,b,-angle(b)]]){put_(barrel,[X,0,0],g,[r,1,r],cream);put_(barrel,[X,0,0],g,[CORE,1.08,CORE],dark);put_(knob,[X,29.7,0],g,[1,1,1],dark);put_(knob,[X,-29.7,0],g,[1,-1,1],dark)}
+  put_(sheet,[0,0,0],0,[1,1,1],cream,true)}
+let pending=0;const soon=()=>{if(!pending)pending=requestAnimationFrame(draw)};
+/* turn it by dragging, or with the arrow keys */
+let grab=null;cv.onpointerdown=e=>{grab=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!grab)return;yaw-=(e.clientX-grab[0])*.009;if(e.pointerType!=="touch")tilt=Math.min(1.5,Math.max(-.5,tilt+(e.clientY-grab[1])*.008));grab=[e.clientX,e.clientY];soon()};cv.onpointerup=cv.onpointercancel=()=>grab=null;
+cv.onkeydown=e=>{const k={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(!k)return;e.preventDefault();yaw+=k[0];tilt=Math.min(1.5,Math.max(-.5,tilt+k[1]));soon()};
+/* winding, by hand or by itself */
+let drift=0,way=1,last=0;function still(){cancelAnimationFrame(drift);drift=0;$("drift").textContent="Let it drift"}
+function step(t){const go=Math.max(40,long()-2*ENDS-106);let v=+$("wind").value+way*Math.min(60,t-last)/1000*14/go*1000;last=t;if(v>=1000||v<=0)way=v<=0?1:-1;$("wind").value=v;draw();drift=requestAnimationFrame(step)}
+$("wind").step="any";$("wind").oninput=()=>{still();soon()};$("drift").onclick=()=>{if(drift)return still();$("drift").textContent="Stop";last=performance.now();drift=requestAnimationFrame(step)};
+/* the zine you have open in the Zine tab */
+async function zine(){try{const w=await parent.borrow("zine");SRC=w.document.getElementById("paper")}catch{SRC=null}
+  $("say").textContent=SRC?"That is your zine from the Zine tab. Drag to turn it around.":"Drag the swell to turn it around.";for(const t of[0,400,1500])setTimeout(soon,t)}
+let keep=null;window.adopt=h=>{keep=h};window.holding=()=>keep;window.leave=()=>{keep=null;still()};window.isBusy=()=>false;window.arrive=zine;
+addEventListener("resize",soon);cv.addEventListener("webglcontextlost",e=>{e.preventDefault();alive=false;still()});cv.addEventListener("webglcontextrestored",()=>{ready_();fetchShape().then(soon)});
+if(gl)try{ready_();fetchShape().then(soon,()=>{});if(parent!==window)zine();else soon()}catch(e){alive=false}
+if(!alive){$("stage").hidden=true;$("wind").parentNode.hidden=$("drift").hidden=true;$("say").textContent="This browser can't show the 3D picture, but the files below work."}
+</script></body></html>
