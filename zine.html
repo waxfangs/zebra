@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zine</title>
+<script>if(parent!==window)document.documentElement.className="in"</script>
+<style>
+:root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e;--side:clamp(16px,4vw,48px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--table);color:var(--ink);font:17px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px var(--side)}
+h1{font-size:26px;margin:0;font-weight:700;margin-right:auto}
+#who{margin-right:auto;color:var(--soft)}
+button,select{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;cursor:pointer;min-height:44px}
+button:hover:not(:disabled){background:#ffffff70}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--ink);color:var(--paper);font-weight:600}
+button.main:hover:not(:disabled){background:#2c3538}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#top{position:sticky;top:0;z-index:2;background:var(--table);border-bottom:1.5px solid var(--line)}
+#feed{background:var(--ink);overflow-x:auto;overflow-y:hidden}
+#slot{padding:14px var(--side) 8px;width:max-content;min-width:100%}
+#paper{display:block;background:var(--paper);height:200px;width:auto;cursor:pointer}
+#keys{display:flex;padding-top:6px}
+#keys button{min-width:0;padding:0 8px;color:#a9b4b1;border:0;border-top:4px solid #566063;border-radius:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;margin-right:3px;flex:none}
+#keys button:hover{background:#ffffff18}
+#keys button[aria-pressed=true]{color:var(--paper);background:none;border-color:#ff8d84;font-weight:600}
+#bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px var(--side)}
+#say{flex:1 1 300px;min-width:0;min-height:1.4em;line-height:1.3}#say.bad{color:#8c1610;font-weight:600}
+main{padding:20px var(--side) 70px;max-width:900px}
+h2{font-size:20px;margin:0 0 10px}h3{font-size:17px;margin:0 0 8px;font-weight:600}
+section{margin:0 0 30px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.soft{color:var(--soft);margin:0 0 12px}
+label{display:flex;align-items:center;gap:10px}
+input[type=text]{font:inherit;padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);width:11em;max-width:100%}
+input[type=range]{accent-color:var(--ink);width:190px;height:44px}
+.file{border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.file:hover{background:#ffffff70}.file:focus-within{outline:3px solid var(--go);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+#rec.on{background:var(--go);border-color:var(--go)}
+#piece{background:#e3e8e6;border-radius:8px;padding:16px;margin:0 0 30px;scroll-margin-top:calc(var(--top,0px) + 12px)}
+#piece .row:last-child{margin:0}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+#shelf div{background:var(--paper);border-radius:6px;padding:10px}#shelf img{display:block;width:100%;height:60px;object-fit:cover;object-position:left}
+#shelf .row{margin:8px 0 0}
+dialog{border:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:var(--ink);color:var(--paper)}
+dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-color:var(--paper)}dialog button:hover{background:#ffffff28}
+#page{display:block;width:calc(100% - 2*var(--side));max-width:900px;margin:0 auto 40px;background:var(--paper)}
+@media(max-width:600px){#paper{height:168px}}
+@media(max-height:520px){#paper{height:110px}#top{position:static}}
+[hidden]{display:none!important}html.in h1.name{display:none}
+</style></head><body>
+<header><h1 class="name">Zine</h1><span id="who">no printer yet</span><button id="connect">Connect printer</button><button id="all">Show every device</button></header>
+<div id="top"><div id="feed"><div id="slot"><canvas id="paper" role="img" aria-label="Your issue"></canvas><div id="keys" role="group" aria-label="The pieces of this issue"></div></div></div>
+<div id="bar"><span id="say" role="status" aria-live="polite"></span><button id="undo" disabled>Undo</button><button id="whole">See it whole</button></div></div>
+<main>
+<section id="piece" hidden><h2 id="pname"></h2>
+<h3>Shape</h3><div class="row" id="forms"></div>
+<h3>Touches</h3><div class="row" id="alts"></div>
+<div class="row"><label>Length <input type="range" id="len" min="240" max="1100" step="10"></label><label>Line weight <input type="range" id="wt" min="15" max="60" step="1"></label></div>
+<div class="row"><button id="hear1">Hear it</button><button id="up">Move left</button><button id="dn">Move right</button><button id="lock" aria-pressed="false">Lock</button><button id="rm">Take it out</button><button id="done" class="main">Done</button></div></section>
+<section><h2>1. Add sounds</h2>
+<div class="row"><button id="rec" class="main">Record</button><label class="file">Choose songs or loops<input type="file" id="own" multiple accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="hear">Hear the issue</button></div>
+<label class="soft"><input type="checkbox" id="split" checked style="width:24px;height:24px;accent-color:var(--ink)"> make a new piece at each breath or quiet moment</label></section>
+<section><h2>2. Surprise me</h2>
+<div class="row"><button id="luck" class="main">Surprise me</button><label>led by <select id="force"><option value="chance">chance</option><option value="moon">the moon</option><option value="minute">this minute</option><option value="word">a word</option></select></label><label id="wordbox" hidden>the word <input type="text" id="word" maxlength="40" autocomplete="off"></label></div>
+<h3>Where two sounds meet, they</h3><div class="row" id="joins"></div></section>
+<section><h2>3. Print</h2>
+<div class="row"><button id="print" class="main" disabled>Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="keepit">Keep this issue</button></div>
+<div id="shelf"></div></section>
+<section><button id="fresh">Start a new issue</button><p class="soft" style="margin-top:12px">Everything stays on this device. Nothing is uploaded.</p></section>
+</main>
+<dialog id="big" aria-label="The whole issue"><header><h1>The whole issue</h1><button id="shut">Close</button></header><canvas id="page" role="img" aria-label="The whole issue, in rows from left to right"></canvas></dialog>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t)),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),sm=t=>{t=cl(t,0,1);return t*t*(3-2*t)},hs=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)},el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
+function phrase(sr){const o=new Float32Array(Math.round(sr*8)),N=[[0,196],[.55,293.66],[1.1,349.23],[1.9,440],[2.6,261.63],[3.4,392]];for(const[t,f]of N)for(let i=0,s=Math.round((t+.02)*sr);s+i<o.length;i++){const q=i/sr,e=Math.exp(-q*1.1)*Math.min(1,q*150);o[s+i]+=.2*e*(Math.sin(6.2832*f*q)+.45*Math.sin(6.2832*f*2.001*q)*Math.exp(-q*2)+.25*Math.sin(6.2832*f*3.003*q)*Math.exp(-q*4)+.5*Math.sin(3.1416*f*q))}return o}
+function trim(x){let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m<.002)return null;let a=0,b=x.length-1;while(Math.abs(x[a])<m*.015)a++;while(Math.abs(x[b])<m*.015)b--;a=Math.max(0,a-600);const y=x.slice(a,b+1200);for(let i=0;i<y.length;i++)y[i]/=m;return y}
+function smooth(a,r){const n=a.length;for(let q=0;q<2;q++){const s=new Float32Array(n+1);for(let i=0;i<n;i++)s[i+1]=s[i]+a[i];a=a.map((_,i)=>{const l=Math.max(0,i-r),h=Math.min(n,i+r+1);return(s[h]-s[l])/(h-l)})}return a}
+function fromCanvas(c,dots,bri){const w=c.width,h=c.height,p=c.getContext("2d").getImageData(0,0,w,h).data,g=new Float32Array(w*h),im=blank(h);
+  for(let i=0;i<w*h;i++){const a=p[i*4+3]/255;g[i]=(.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])*a+255*(1-a)+bri}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,on=g[i]<128,e=(g[i]-(on?0:255))/16;if(on)im.b[y*48+(x>>3)]|=128>>(x&7);
+    if(dots){if(x+1<w)g[i+1]+=e*7;if(y+1<h){if(x)g[i+w-1]+=e*3;g[i+w]+=e*5;if(x+1<w)g[i+w+1]+=e}}}
+  return im}
+function paint(done=0){const c=$("paper"),h=img.h;if(c.width!==h||c.height!==W){c.width=h;c.height=W}
+  const x=c.getContext("2d"),o=x.createImageData(h,W),p=new Uint32Array(o.data.buffer);
+  for(let y=0;y<h;y++){const back=y<done?0xffb9c4f2:0xfffcfdfc;for(let q=0;q<W;q++)p[(W-1-q)*h+y]=img.b[y*48+(q>>3)]&(128>>(q&7))?0xff1a1814:back}
+  x.putImageData(o,0,0)}
+function blank(h){return{h,b:new Uint8Array(48*h)}}
+function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";x.strokeStyle="#000";return[c,x]}
+/* ---------- talking to the printer ---------- */
+const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
+const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{}})(),hear_=(t,n,f)=>{if(t.addEventListener)t.addEventListener(n,f);else t["on"+n]=f};
+let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
+function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
+function buttons(){$("all").hidden=!!out;const on=!!out&&!busy;$("print").disabled=!on;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+function onCredit(e){const b=bytes(e.target.value);
+  if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
+  else if(b[0]===2&&b.length>=3){const n=b[1]|b[2]<<8;if(n>=20)size=Math.min(n,200)}}
+function onReply(e){const b=[...bytes(e.target.value)];if(mail.length)mail.shift()(b);else inbox.push(b)}
+function reply(ms){if(inbox.length)return Promise.resolve(inbox.shift());return new Promise(r=>{const f=b=>{clearTimeout(t);r(b)},t=setTimeout(()=>{mail=mail.filter(m=>m!==f);r(null)},ms);mail.push(f)})}
+async function send(a){a=Uint8Array.from(a);let i=0;
+  while(i<a.length){
+    if(!out)throw Error("gone");
+    if(credits!==null&&credits<=0){let ok=false;await Promise.race([new Promise(r=>wake.push(()=>{ok=true;r()})),sleep(3000)]);if(!ok)credits=1;continue}
+    const part=a.slice(i,i+size);
+    try{await(out.writeValueWithoutResponse&&(!out.properties||out.properties.writeWithoutResponse!==false)?out.writeValueWithoutResponse(part):out.writeValueWithResponse?out.writeValueWithResponse(part):out.writeValue(part))}
+    catch(err){if(size>20&&out){size=size>100?100:20;await sleep(60);continue}throw err}
+    i+=part.length;send.count+=part.length;
+    if(credits!==null)credits--;else await sleep(12)}}
+send.count=0;
+async function ask(cmd){inbox=[];await send(cmd);return reply(900)}
+let keep=null;
+/* one printer shared by every tab of the app */
+window.holding=()=>out&&!busy?{dev,c:credits,s:size}:null;window.isBusy=()=>busy;
+window.leave=()=>{try{if(mr)mr.stop();stop()}catch{}out=null;$("who").textContent="no printer yet";buttons()};
+window.adopt=h=>{keep=h;return connect(false,h.dev)};
+async function connect(any,given){
+  if(!(navigator.bluetooth||BT)){say("This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.",true);return}
+  try{
+    const o={optionalServices:[U("ff00")]};
+    if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
+    dev=given||await(navigator.bluetooth||BT).requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
+    hear_(dev,"gattserverdisconnected",()=>{if(!out)return;out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)});
+    credits=given?keep.c:null;size=given?keep.s:100;
+    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=[],by=n=>cs.find(c=>c.uuid.toLowerCase()===U(n));for(const n of["ff01","ff02","ff03"])try{cs.push(await s.getCharacteristic(U(n)))}catch{}
+    if(!by("ff02"))throw Error("no writer");
+    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c){hear_(c,"characteristicvaluechanged",f);await c.startNotifications()}}
+    out=by("ff02");await sleep(400);
+    const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
+    $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say(given?"Printer is ready.":"Connected. Ready to print.");
+  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If it wasn't listed, try Show every device.");
+    else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
+  busy=false;buttons()}
+async function print(im,show){
+  busy=true;buttons();let sent=false;
+  try{
+    const st=await ask([16,255,64]);
+    if(st&&st.length===1){const b=st[0];if(b&2)throw Error("The lid is open.");if(b&4)throw Error("It's out of paper.");if(b&0x50)throw Error("It's too hot. Give it a few minutes to cool down.");if(b&8)throw Error("The battery is too low. Plug it in for a while.")}
+    const total=im.b.length;inbox=[];
+    await send([16,255,16,0,+$("dark").value]);await reply(700);
+    await send(new Uint8Array(12));await send([16,255,241,3]);
+    await send([29,118,48,0,48,0,im.h&255,im.h>>8]);
+    const from=send.count,timer=setInterval(()=>{const f=Math.min(1,(send.count-from)/total);say(`Printing ${Math.round(f*100)}%. Keep this page in front.`);if(show)paint(f*im.h)},150);
+    try{await send(im.b)}finally{clearInterval(timer)}
+    if(show)paint(im.h);
+    await send([27,74,100]);inbox=[];await send([16,255,241,69]);say("Finishing…");
+    sent=true;const ok=await reply(8000+im.h*10);await sleep(600);
+    say(ok?"Done. Tear it off gently.":"Everything was sent. If nothing came out, tell Claude exactly that.");
+  }catch(e){say(out?e.message:"The printer disconnected partway. Switch it off and on, then connect again.",true)}
+  if(show&&img)paint();busy=false;buttons();return sent}
+/* ---------- the pieces ---------- */
+const FORMS={swell:"Swell",braid:"Braid",opening:"Opening",ridge:"Ridge",dune:"Dune"},ALTS={bend:"Bend",mirror:"Mirror",shatter:"Shatter",echo:"Echo",bars:"Wave bars",worn:"Worn away"},JOINS={touch:"Touch",overlap:"Overlap",melt:"Melt",crash:"Crash"},ZONE={touch:26,overlap:100,melt:150,crash:130};
+const MOST=14,TALL=5900,PAD=56,STEP=3,LINES=46,COLS=480;
+let P=[],join="melt",sel=-1,example=true,img,made={h:0,at:[]},past=[],nextId=1,voices=0;
+/* what the lines need to know about a sound: how loud, how bright, and how far it has turned */
+const known=new WeakMap();
+function hear(p){let f=known.get(p.x);if(f)return f;const n=p.x.length,k=n/COLS,raw=new Float32Array(COLS),br=new Float32Array(COLS);
+  for(let i=0;i<COLS;i++){const a=i*k|0,b=Math.max(a+2,Math.min(n,(i+1)*k|0)),st=Math.max(1,(b-a)/3000|0);let s=0,c=0,z=0;for(let j=a;j<b;j+=st){const v=(p.x[j]||0)/32000;s+=v*v;c++}for(let j=a+1,e=Math.min(b,a+3000);j<e;j++)if((p.x[j]>0)!==(p.x[j-1]>0))z++;raw[i]=Math.sqrt(s/c);br[i]=cl(z/Math.max(1,Math.min(b-a,3000))*SR/2/2600,0,1)}
+  const q=[...raw].sort((a,b)=>a-b),lo=q[COLS*.06|0],hi=q[COLS*.96|0]+1e-6,flat=raw.map(v=>Math.pow(cl((v-lo*.85)/(hi-lo*.85),0,1),.75)),e=smooth(flat,6),t=smooth(flat,1),b=smooth(br,8),turn=new Float32Array(COLS);
+  let top=.01;for(const v of e)top=Math.max(top,v);for(let i=0;i<COLS;i++)e[i]/=top;let a=0;for(let i=0;i<COLS;i++){turn[i]=a;a+=(.006+.03*b[i]+.008*e[i])/COLS}
+  f={e,t,b,turn};known.set(p.x,f);return f}
+const pick_=(a,v)=>{const p=cl(v,0,1)*(COLS-1),j=Math.min(COLS-2,p|0),f=p-j;return a[j]*(1-f)+a[j+1]*f};
+/* one moment of one piece */
+function moment(p,x,L){const f=hear(p),v=(x-p.at)/L,near=1-sm((Math.max(-v,v-1))*3);let turn=pick_(f.turn,v)*L;if(v<0)turn+=v*L*.012;if(v>1)turn+=(v-1)*L*.012;
+  return{p,v,L,g:.4+.6*p.g,e:pick_(f.e,v)*near,t:pick_(f.t,v)*near,turn,on:sm(v*5)*sm((1-v)*5)}}
+function shape(m,U){const{p,e,t,turn}=m,s=p.sd;switch(p.form){
+  case"swell":return U*(.016+m.g*(.74*e+.2*t));
+  case"braid":return(.05+m.g*.84*e)*Math.sin((U+1)*Math.PI+turn+s)+.09*Math.sin(turn*.6+s);
+  case"opening":{const h=.6*e*m.g,q=Math.abs(U),w=.12+.8*Math.max(h,m.g*sm(m.v*3)*sm((1-m.v)*3));return(U<0?-1:1)*(h+Math.max(.24,w-h)*q)}
+  case"ridge":return U*(.3+.56*m.g)+(.3*e+.12*t)*Math.sin(turn*3.4+U*5+s)*Math.exp(-U*U*2);
+  default:return(.25+.65*m.g)*Math.sin(U*1.5+1.35*e*Math.sin(turn*1.3+U*2+s))}}
+function place(m,U){const{p,on}=m,a=p.alt;let y=a.includes("mirror")?shape(m,Math.abs(U))*(U<0?-1:1):shape(m,U);
+  if(a.includes("bend"))y=y*(1-.3*on)+.36*on*Math.sin(m.v*6.2832+p.sd);
+  if(a.includes("shatter"))y+=(hs((m.v*m.L/20|0)+p.sd)-.5)*.62*on;return y}
+/* the whole strip, left to right, black on white */
+function draw(){let sum=0;for(const p of P)sum+=p.len;const fit=Math.min(1,(TALL-2*PAD)/Math.max(1,sum)),T=Math.round(sum*fit)+2*PAD,[c,g]=cv(T,W),z0=ZONE[join],MID=W/2,R=182;let x=PAD;made={h:T,at:[],fit};
+  for(const p of P){p.at=x;p.L=p.len*fit;made.at.push([x,p.L]);x+=p.L}
+  const end=T-PAD,pinch=x=>sm((x-PAD+6)/150)*sm((end+6-x)/150),Y=(x,y)=>MID+Math.tanh(y*1.12)/.807*R*pinch(x),cols=[];
+  for(let x=PAD,i=0;x<=end;x+=STEP){while(i<P.length-1&&x>=P[i].at+P[i].L)i++;const p=P[i],m=moment(p,x,p.L);let a=m,b=null,t=0,j=i,edge=0;
+    for(const k of[i-1,i]){if(k<0||k>=P.length-1)continue;const A=P[k],B=P[k+1],z=Math.min(z0,A.L*.45,B.L*.45),d=x-B.at;if(Math.abs(d)<z){a=k===i?m:moment(A,x,A.L);b=k===i?moment(B,x,B.L):m;t=(d+z)/(2*z);j=k;edge=B.at}}
+    cols.push({x,m,a,b,t,j,edge,wt:b?a.p.wt+(b.p.wt-a.p.wt)*sm(t):a.p.wt})}
+  g.lineCap="round";g.lineJoin="round";const crash=join==="crash";
+  for(let n=0;n<LINES;n++){const u=n/(LINES-1),U=u*2-1;let run=0,slab=-1;g.beginPath();let first=true;
+    for(const k of cols){const flip=crash&&k.j%2?-U:U;let y=place(k.a,flip);
+      if(k.b){const r=place(k.b,crash?-flip:U),t=k.t;let q;if(join==="overlap")q=sm((t-(n%2?.04:.66))/.3);else if(join==="melt")q=sm(t*1.7-.35+.35*Math.sin(u*9+k.edge));else q=sm(t);y+=(r-y)*q;if(crash)y+=4*q*(1-q)*.28*Math.sin(u*37+k.x*.05)*Math.sin(u*11+k.edge)}
+      const m=k.m,A=m.p.alt;let gap=false;if(m.on>.3&&A.includes("shatter")){const s=m.v*m.L/20|0;if(s!==slab&&slab>=0)gap=true;slab=s}
+      if(A.includes("worn")&&m.on*(Math.sin(u*13+m.p.sd)*Math.sin(k.x*.034+u*7+m.p.sd)+.5*hs(n*3.1+(k.x/18|0)))>.42)gap=true;
+      const py=Y(k.x,y);if(first||gap)g.moveTo(k.x,py);else g.lineTo(k.x,py);first=false;
+      if(++run>=8){g.lineWidth=Math.max(1.5,k.wt/10*(n%5?.72:1.45));g.stroke();g.beginPath();g.moveTo(k.x,py);run=0}}
+    g.stroke()}
+  for(const p of P){if(p.alt.includes("echo"))for(let n=0;n<14;n++){const U=n/13*2-1,a=.1+.2*hs(n+p.sd),b=.7+.2*hs(n*2+p.sd);g.beginPath();let f=true;for(let v=a;v<b;v+=STEP/p.L){const x=p.at+v*p.L,m=moment(p,x,p.L),y=Y(x,place(m,U)*.7+(hs(p.sd)>.5?.34:-.34));f?g.moveTo(x,y):g.lineTo(x,y);f=false}g.lineWidth=1.5;g.stroke()}
+    if(p.alt.includes("bars")){const f=hear(p);for(let q=20;q<p.L-20;q+=9){const v=q/p.L,h=Math.pow(pick_(f.t,v),1.2)*(.5+.5*p.g)*150*sm(v*6)*sm((1-v)*6)*pinch(p.at+q);if(h<5)continue;const x=p.at+q;g.fillStyle="#fff";g.fillRect(x-4.5,MID-h-4,9,2*h+8);g.fillStyle="#000";g.fillRect(x-2,MID-h,4,2*h)}}}
+  const[r,o]=cv(W,T);o.translate(W,0);o.rotate(Math.PI/2);o.drawImage(c,0,0);return fromCanvas(r,false,0)}
+/* ---------- on the page ---------- */
+let queued=0;function soon(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;if(!busy)show()})}
+function show(){img=draw();paint();keys()}
+function keys(){const K=$("keys"),s=$("paper").getBoundingClientRect().height/W;K.style.paddingLeft=PAD*s+"px";while(K.children.length>P.length)K.lastChild.remove();P.forEach((p,i)=>{let b=K.children[i];if(!b){b=el("button");b.onclick=()=>choose(sel===[...K.children].indexOf(b)?-1:[...K.children].indexOf(b));K.append(b)}b.textContent=`${i+1} ${p.name}${p.lock?", locked":""}`;b.style.width=Math.max(20,p.L*s-3)+"px";b.setAttribute("aria-pressed",i===sel)})}
+function panel(){const p=P[sel];$("piece").hidden=!p;if(!p)return;$("pname").textContent=`${sel+1}. ${p.name}`;for(const b of $("forms").children)b.setAttribute("aria-pressed",b.value===p.form);for(const b of $("alts").children)b.setAttribute("aria-pressed",p.alt.includes(b.value));$("len").value=p.len;$("wt").value=p.wt;$("lock").setAttribute("aria-pressed",p.lock);$("lock").textContent=p.lock?"Locked":"Lock";$("up").disabled=sel===0;$("dn").disabled=sel===P.length-1}
+function marks(){for(const b of $("joins").children)b.setAttribute("aria-pressed",b.value===join);$("undo").disabled=!past.length;buttons()}
+function choose(i){sel=i;panel();keys();if(i>=0){const F=$("feed"),b=$("keys").children[i];F.scrollTo({left:b.offsetLeft-(F.clientWidth-b.offsetWidth)/2,behavior:calm()?"auto":"smooth"});document.documentElement.style.setProperty("--top",(getComputedStyle($("top")).position==="sticky"?$("top").offsetHeight:0)+"px");$("piece").scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"})}}
+const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,inches=()=>`${(made.h/203).toFixed(0)} inches of paper`;
+function tell(t){say((t?t+" ":"")+(P.length?inches()+(made.fit<1?", the longest one print can be":""):"")+".")}
+/* undo keeps the arrangement. the sounds themselves are shared, not copied */
+const shot=()=>({P:P.map(p=>({...p,alt:[...p.alt]})),join,example});
+function mark(){past.push(shot());if(past.length>40)past.shift()}
+function after(t){panel();marks();show();tell(t);keepNow()}
+function change(f,t){if(busy)return;stop();mark();f();after(t)}
+$("undo").onclick=()=>{if(busy||!past.length)return;stop();const o=past.pop();P=o.P;join=o.join;example=o.example;sel=Math.min(sel,P.length-1);after("Undone.")};
+/* ---------- surprise ---------- */
+const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function dress(p,r,last,ink){const F=Object.keys(FORMS).filter(f=>f!==last);p.form=F[r()*F.length|0];p.alt=Object.keys(ALTS).filter(()=>r()<.17).slice(0,3);p.sd=r()*90;p.len=360+(r()*46|0)*10;p.wt=ink?ink+(r()*8|0):20+(r()*20|0);return p}
+$("force").onchange=()=>{$("wordbox").hidden=$("force").value!=="word";if($("force").value==="word")$("word").focus()};
+$("word").onkeydown=e=>{if(e.key==="Enter")$("luck").click()};
+$("luck").onclick=()=>{if(busy)return;const k=$("force").value,d=new Date();let r=Math.random,ink=0,t="";
+  if(k==="word"){const w=$("word").value.trim().toLowerCase();if(!w){say("Type a word first.",true);$("word").focus();return}let h=7;for(const c of w)h=Math.imul(h,31)+c.codePointAt(0)|0;r=seeded(h);t="The same word always draws these sounds this way."}
+  if(k==="moon"){const age=(d/864e5-10962.76)%29.530588,lit=(1-Math.cos(age/29.530588*6.2832))/2;r=seeded(Math.floor(age*8)+77);ink=16+Math.round(lit*24);t=`The moon is about ${Math.round(lit*100)}% lit, and that sets how heavy the lines are.`}
+  if(k==="minute"){r=seeded(Math.floor(d/6e4)|0);t=`Made by ${d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}. The next minute is different.`}
+  change(()=>{const cur=P[sel],free=P.filter(p=>!p.lock).sort((a,b)=>a.id-b.id);for(let i=free.length-1;i>0;i--){const j=r()*(i+1)|0;[free[i],free[j]]=[free[j],free[i]]}P=P.map(p=>p.lock?p:free.shift());let last="";for(const p of P){if(!p.lock)dress(p,r,last,ink);last=p.form}join=["melt","melt","melt","crash","overlap"][r()*5|0];sel=P.indexOf(cur)},t);if(sel>=0)choose(sel)};
+/* ---------- adding sounds ---------- */
+/* find the breaths. long unbroken sounds are cut at their quietest moments */
+function cutUp(x,most,voice){const F=SR/50,n=Math.floor(x.length/F),e=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<F;j+=2)s+=x[i*F+j]**2;e[i]=Math.sqrt(s*2/F)}const s=smooth(e,2);let top=0;for(const v of s)top=Math.max(top,v);
+  let S=[],a=-1,q=0;for(let i=0;i<=n;i++){const on=i<n&&s[i]>top*.07;if(on){if(a<0)a=i;q=0}else if(a>=0&&(++q>=14||i===n)){S.push([a,i-q+1]);a=-1;q=0}}S=S.filter(([a,b])=>b-a>=8);if(!S.length)S=[[0,n]];
+  while(S.length>most){let k=1;for(let i=2;i<S.length;i++)if(S[i][0]-S[i-1][1]<S[k][0]-S[k-1][1])k=i;S[k-1][1]=S[k][1];S.splice(k,1)}
+  const long=voice?6:14;while(S.length<most){let k=0;S.forEach((v,i)=>{if(v[1]-v[0]>S[k][1]-S[k][0])k=i});const[a,b]=S[k],d=b-a;if(d<long*50)break;let c=a+d/2|0;for(let i=a+d*.3|0;i<a+d*.7;i++)if(s[i]<s[c])c=i;S.splice(k,1,[a,c],[c,b])}
+  return S.map(([a,b])=>x.slice(Math.max(0,(a-3)*F),Math.min(x.length,(b+4)*F)))}
+function pieces(x,name,most,voice){const cut=$("split").checked?cutUp(x,most,voice):[x];return cut.map((y,i)=>{let m=.001;for(const v of y)m=Math.max(m,Math.abs(v));return{id:nextId++,name:cut.length>1?`${name}, ${i+1}`:name,x:Int16Array.from(y,v=>v/m*32000),g:Math.pow(m,.7),lock:false}})}
+function bring(N,t){change(()=>{if(example){P=[];example=false;sel=-1}for(const p of N){dress(p,Math.random,P.length?P[P.length-1].form:"");p.alt=p.alt.slice(0,1);P.push(p)}},t);const F=$("feed");F.scrollLeft=0}
+const roomFor=()=>MOST-(example?0:P.length);
+async function decode(blob){const b=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer()),n=Math.min(b.length,SR*300),y=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<n;i++)y[i]+=q[i]/b.numberOfChannels}return y}
+let opening=false;
+$("own").onchange=async e=>{const F=[...e.target.files];if(!F.length||opening||busy)return;let left=roomFor();if(left<1){say("This issue is full. Take a piece out, or start a new issue.",true);e.target.value="";return}
+  opening=true;$("rec").disabled=true;const N=[],bad=[];let over=0;for(const[i,f]of F.entries()){const n=f.name.replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,24);if(left<1){over++;continue}say(`Opening ${n}, ${i+1} of ${F.length}…`);await sleep(30);
+    try{const y=trim(await decode(f));if(!y||y.length<SR*.1)throw 0;const got=pieces(y,n,Math.max(1,Math.min(6,Math.floor(left/(F.length-i)))),false);left-=got.length;N.push(...got)}catch{bad.push(n)}}
+  e.target.value="";opening=false;$("rec").disabled=false;const no=(bad.length?`I couldn't open ${bad.join(", ")}. `:"")+(over?`There wasn't room for the last ${over}. `:"");if(N.length)bring(N,no+"Tap a stretch of the paper to change it.");else say(no+"Try a WAV, MP3 or M4A.",true)};
+let mr=null,clock=0;
+$("rec").onclick=async()=>{if(mr){mr.stop();return}if(busy||opening)return;if(roomFor()<1){say("This issue is full. Take a piece out, or start a new issue.",true);return}stop();let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch{say("The browser didn't let me use the microphone. Allow it, or choose a file instead.",true);return}
+  const bits=[],t0=Date.now();mr=new MediaRecorder(st);const M=mr;M.ondataavailable=e=>bits.push(e.data);
+  M.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());mr=null;$("rec").className="main";$("rec").textContent="Record more";say("Listening to it…");try{const y=trim(await decode(new Blob(bits,{type:M.mimeType})));if(!y||y.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}bring(pieces(y,"voice "+(++voices),Math.min(8,roomFor()),true),"Tap a stretch of the paper to change it.")}catch{say("That recording didn't work. Try once more.",true)}};
+  M.start();$("rec").className="main on";say("Speak, hum, whisper or breathe. Pauses begin new pieces.");const tick=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tick();clock=setInterval(tick,250)};
+/* ---------- listening ---------- */
+let AC,playing=null;
+function stop(){if(playing){const v=playing;playing=null;for(const s of v)try{s.onended=null;s.stop()}catch{}}$("hear").textContent="Hear the issue";$("hear1").textContent="Hear it"}
+async function play(L,b){if(playing)return stop();AC=AC||new AudioContext();await AC.resume();let t=AC.currentTime+.05;const all=[];for(const p of L){const B=AC.createBuffer(1,p.x.length,SR),d=B.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=p.x[i]/32000*.8*p.g;const s=AC.createBufferSource();s.buffer=B;s.connect(AC.destination);s.start(t);t+=B.duration;all.push(s)}playing=all;all[all.length-1].onended=()=>{if(playing===all)stop()};$(b).textContent="Stop"}
+$("hear").onclick=()=>P.length&&play(P,"hear");$("hear1").onclick=()=>P[sel]&&play([P[sel]],"hear1");
+/* ---------- controls ---------- */
+const fill=(box,O,f)=>{for(const k in O){const b=el("button",O[k]);b.value=k;b.onclick=()=>f(k);$(box).append(b)}};
+fill("forms",FORMS,k=>change(()=>P[sel].form=k));fill("alts",ALTS,k=>change(()=>{const p=P[sel];p.alt=p.alt.includes(k)?p.alt.filter(a=>a!==k):[...p.alt,k]}));fill("joins",JOINS,k=>change(()=>join=k));
+for(const k of["len","wt"]){let live=false;$(k).oninput=()=>{if(busy||!P[sel])return;if(!live){mark();live=true}P[sel][k]=+$(k).value;soon()};$(k).onchange=()=>{if(live&&!busy){live=false;after()}}}
+const move=d=>change(()=>{const j=sel+d;[P[sel],P[j]]=[P[j],P[sel]];sel=j});$("up").onclick=()=>{move(-1);choose(sel)};$("dn").onclick=()=>{move(1);choose(sel)};
+$("lock").onclick=()=>change(()=>P[sel].lock=!P[sel].lock);$("done").onclick=()=>choose(-1);
+$("rm").onclick=()=>{if(P.length<2){say("That's the last piece. Add another sound first.",true);return}change(()=>{P.splice(sel,1);sel=-1})};
+$("paper").onclick=e=>{const r=$("paper").getBoundingClientRect(),x=(e.clientX-r.left)/r.width*made.h;let i=made.at.findIndex(([a,l])=>x<a+l);choose(i<0?P.length-1:i)};
+$("fresh").onclick=()=>change(()=>{demo();join="melt";sel=-1},"This is an example until you add a sound.");
+$("whole").onclick=()=>{if(!img)return;const C=$("page"),src=$("paper"),n=Math.max(1,Math.round(img.h/1150)),w=Math.ceil(img.h/n);C.width=w+40;C.height=n*(W+34)+34;const g=C.getContext("2d");g.fillStyle="#fcfdfc";g.fillRect(0,0,C.width,C.height);for(let i=0;i<n;i++)g.drawImage(src,i*w,0,w,W,20,34+i*(W+34),w,W);$("big").showModal();$("big").scrollTop=0};$("shut").onclick=()=>$("big").close();
+/* ---------- keeping things on this device ---------- */
+let db=null;const DB=new Promise(r=>{try{const q=indexedDB.open("zebra-zine",1);q.onupgradeneeded=()=>q.result.createObjectStore("box");q.onsuccess=()=>r(db=q.result);q.onerror=()=>r(null)}catch{r(null)}});
+const box=async(mode,f)=>{const d=await DB;if(!d)throw Error("no box");return new Promise((r,j)=>{const t=d.transaction("box",mode),q=f(t.objectStore("box"));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)})};
+let saving=0;function keepNow(){clearTimeout(saving);saving=setTimeout(()=>box("readwrite",s=>s.put({...shot(),voices},"now")).catch(()=>{}),500)}
+function load(o){P=o.P.map(p=>({...p,alt:[...p.alt]}));join=o.join;example=!!o.example;for(const p of P)nextId=Math.max(nextId,p.id+1)}
+let kept=[];async function shelfShow(){try{kept=(await box("readonly",s=>s.get("kept")))||[]}catch{kept=[]}const S=$("shelf");S.textContent="";for(const k of kept){const d=el("div"),i=el("img"),b=el("b",k.name),r=el("div"),o=el("button","Open"),x=el("button","Throw out");i.src=k.pic;i.alt="";r.className="row";
+    o.onclick=async()=>{const v=await box("readonly",s=>s.get(k.id)).catch(()=>null);if(!v){say("I couldn't find that one.",true);return}change(()=>{load(v);sel=-1},k.name+" is open.");$("feed").scrollLeft=0};
+    x.onclick=async()=>{if(!x.dataset.sure){x.dataset.sure=1;x.textContent="Really throw out?";setTimeout(()=>{delete x.dataset.sure;x.textContent="Throw out"},4000);return}kept=kept.filter(q=>q!==k);await box("readwrite",s=>{s.delete(k.id);return s.put(kept,"kept")});shelfShow()};
+    r.append(o,x);d.append(b,i,r);S.append(d)}}
+$("keepit").onclick=async()=>{if(busy)return;if(example){say("Add a sound of your own first.",true);return}const n=Math.max(0,...kept.map(k=>k.n||0))+1,id="issue-"+Date.now(),t=document.createElement("canvas");t.width=600;t.height=120;const g=t.getContext("2d");g.fillStyle="#fcfdfc";g.fillRect(0,0,600,120);g.drawImage($("paper"),0,0,1920,W,0,0,600,120);
+  try{const list=[{id,n,name:"Issue "+n,pic:t.toDataURL()},...kept];await box("readwrite",s=>{s.put(shot(),id);return s.put(list,"kept")});await shelfShow();say(`Kept as Issue ${n}.`)}catch{say("This device didn't have room to keep it. Save a picture instead.",true)}};
+$("save").onclick=()=>{const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
+  c.toBlob(async b=>{const f=new File([b],"zine.png",{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=el("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say("Saved the picture.")})};
+$("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
+$("print").onclick=()=>{if(P.length&&!busy){stop();print(img,true)}};
+/* an example, so the page is never empty */
+function demo(){const x=phrase(SR);voices=0;P=[[0,1.5],[1.5,2.4],[2.5,3.5],[3.4,5.2],[4.4,6.4]].flatMap(([a,b],i)=>pieces(x.slice(a*SR,b*SR),"example "+(i+1),1,false).slice(0,1));example=true;let last="";const r=seeded(1860);for(const p of P){dress(p,r,last);last=p.form}
+  const D=["swell","opening","braid","ridge","dune","swell"];P.forEach((p,i)=>{p.form=D[i%6];p.alt=[[],[],[],["bend"],[],["mirror"]][i%6];p.len=520;p.wt=24})}
+addEventListener("resize",()=>{if(img)keys()});
+(async()=>{let o=null;try{o=await Promise.race([box("readonly",s=>s.get("now")),sleep(1500)])}catch{}if(o&&o.P&&o.P.length){load(o);voices=o.voices||0}else demo();panel();marks();show();tell(example?"This is an example. Record something, or choose a song.":"");shelfShow()})();
+</script></body></html>
