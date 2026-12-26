@@ -288,6 +288,7 @@ const box=async(m,f)=>{const d=await DB;if(!d)throw 0;return new Promise((r,j)=>
 function keepNow(sound){box("readwrite",s=>{if(sound)s.put({name,x:Int16Array.from(snd,v=>cl(v,-1,1)*32000)},"sound");return s.put(now_(),"now")}).catch(()=>{})}
 /* Wall borrows the drawing and draws it again, sharp, to fill the page. a wide page gets several side by side */
 let woke;const awake=new Promise(r=>woke=r);
+window.blockArt=async px=>{await awake;const s=now_(),H=SHEETS[s.size][1],k=px/384,[c,g]=cv(px,Math.round(H*k));g.scale(k,k);ink(g,H,{...s,made:"lines",night:false});return c};
 window.poster=async()=>{await awake;const s=now_();return{name:"drawing-"+s.kind,empty:false,draw(g,w,h,colour){const H=SHEETS[s.size][1],n=Math.max(1,Math.min(6,Math.round(w/h/(384/H)))),k=Math.min(w/(n*400-16),h/H);g.save();g.translate((w-k*(n*400-16))/2,(h-k*H)/2);g.scale(k,k);g.strokeStyle=colour;for(let i=0;i<n;i++){ink(g,H,{...s,seed:s.seed+i*101,night:false});g.translate(400,0)}g.restore()}}};
 (async()=>{put({seed:fresh(),kind:"score",made:"grains",size:"square",busy:60,melt:25,night:false,frame:true});let o=null,s=null;try{o=await Promise.race([box("readonly",b=>b.get("now")),sleep(1500)]);s=await Promise.race([box("readonly",b=>b.get("sound")),sleep(3000)])}catch{}
   if(o){if(!DRAW[o.kind])o.kind="score";put(o)}if(s)use(Float32Array.from(s.x,v=>v/32000),s.name);else use(trim(phrase(SR)),"");was=now_();show();woke()})();

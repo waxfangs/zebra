@@ -29,6 +29,15 @@ ol{margin:0;padding-left:1.4em;max-width:58ch}li{margin-bottom:8px}
 <div id="stage"><canvas id="view" tabindex="0" role="img" aria-label="The swell with your zine on it. Drag, or use the arrow keys, to turn it."></canvas></div>
 <div id="bar"><label>Wind <input type="range" id="wind" min="0" max="1000" value="0"></label><button id="drift">Let it drift</button><span id="say" class="soft" role="status" aria-live="polite">Drag the swell to turn it around.</span></div>
 <main>
+<section id="block" style="background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 26px">
+<h2 style="margin-top:0">Print block</h2><p>Turn a drawing into a block you can ink and press.</p>
+<div class="row"><button id="bshow">Use my drawing</button><label style="border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer">Or a saved picture<input type="file" id="bfile" accept="image/*" hidden></label></div>
+<div class="row"><label>Width <select id="bwide"><option value="50">small, 50 mm</option><option value="80" selected>medium, 80 mm</option><option value="120">large, 120 mm</option></select></label><label>Nozzle <select id="bnoz"><option value="regular" selected>0.4, most things</option><option value="fine">0.2, fine lines</option></select></label></div>
+<canvas id="bview" width="1" height="1" style="display:block;width:100%;max-width:300px;margin:0 auto 10px;background:#fff"></canvas>
+<p id="bsay" role="status" aria-live="polite"></p>
+<div class="row"><button id="bmake">Save block file</button></div>
+<details><summary>How to print it well</summary><p>PLA. Design facing up, as it opens. Layer height 0.12 mm, 100% infill, ironing on “topmost surface”. Sand the face very lightly. The block is already mirrored.</p></details>
+</section>
 <h2>Print it</h2><p>Start with the test curl. A knob's wide foot should click in, turn stiffly and stay where you stop.</p>
 <div class="row" id="grips" role="group" aria-label="Grip"><button value="gentle">Gentle grip</button><button value="medium">Medium grip</button><button value="firm">Firm grip</button></div>
 <div class="files"><a class="file" id="curl" download>Test curl<span>2 g</span></a><a class="file" id="big" download>The swell<span>33 g</span></a><a class="file" href="3d/handles.3mf" download="scroll-handles.3mf">Two scroll handles<span>32 g</span></a></div>
@@ -106,4 +115,4 @@ let keep=null;window.adopt=h=>{keep=h};window.holding=()=>keep;window.leave=()=>
 addEventListener("resize",soon);cv.addEventListener("webglcontextlost",e=>{e.preventDefault();alive=false;still()});cv.addEventListener("webglcontextrestored",()=>{ready_();fetchShape().then(soon)});
 if(gl)try{ready_();fetchShape().then(soon,()=>{});if(parent!==window)zine();else soon()}catch(e){alive=false}
 if(!alive){$("stage").hidden=true;$("wind").parentNode.hidden=$("drift").hidden=true;$("say").textContent="This browser can't show the 3D picture, but the files below work."}
-</script></body></html>
+</script><script src="block.js"></script></body></html>
