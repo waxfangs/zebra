@@ -86,6 +86,7 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <dialog id="scroll" aria-label="The scroll"><header><h1 id="sname">The scroll</h1><button id="sshut">Close</button></header>
 <canvas id="roll" role="img" aria-label="Your issue as a scroll between two handles"></canvas>
 <div class="row" id="sctl"><label>Unroll <input type="range" id="pull" min="0" max="1000" value="0"></label><button id="drift">Let it drift</button></div><p id="show" style="margin:0 var(--side)"></p></dialog>
+<script src="fonts.js"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t)),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),sm=t=>{t=cl(t,0,1);return t*t*(3-2*t)},hs=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)},el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
@@ -220,7 +221,7 @@ function draw(){PAD=roll==="strip"?56:roll==="zigzag"?24+PANEL:160;let sum=0;for
   let F=c,L=T;if(roll!=="strip"&&!zig){const mid=twice?T-PAD:0;L=twice?2*mid:T;const[d,q]=cv(L,W);if(twice)q.drawImage(c,PAD,0,mid,W,mid,0,mid,W);q.translate(twice?mid:L,0);q.scale(-1,1);q.drawImage(c,twice?PAD:0,0,twice?mid:T,W,0,0,twice?mid:T,W);F=d;made.mid=mid;made.at=made.at.map(([x,l])=>twice?[mid+x-PAD,l]:[T-x-l,l])}made.h=L;P.forEach((p,i)=>{if(!p.word)return;const[x,l]=made.at[i],z=F.getContext("2d"),s=Math.min((l-130*Math.min(1,fit))/p.word.w,212*R/182/p.word.h);if(s<=0)return;for(const X of twice?[x,2*made.mid-x-l]:[x]){z.save();z.setTransform(1,0,0,1,0,0);z.translate(X+l/2-p.word.w*s/2,MID-p.word.h*s/2);z.scale(s,s);z.strokeStyle="#000";z.lineCap=z.lineJoin="round";for(const q of p.word.paths){z.beginPath();let up=true;for(let k=0;k<q.p.length;k+=2){if(q.p[k]!==q.p[k]){up=true;continue}up?z.moveTo(q.p[k],q.p[k+1]):z.lineTo(q.p[k],q.p[k+1]);up=false}z.lineWidth=Math.max(q.w,1.1/s);z.stroke()}z.restore()}});if(txt)putWords(F,txt,T-2*PAD,twice,L);if(zig)covers(F,L);
   const[r,o]=cv(W,L);o.translate(W,0);o.rotate(Math.PI/2);o.drawImage(F,0,0);return gentle(fromCanvas(r,false,0))}
 /* the words. every line keeps its own reading direction, and the lines follow the sound along the paper */
-const FACES={plain:'600 #px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif',book:'600 #px Georgia,"Noto Serif",serif',type:'700 #px "Courier New",Courier,monospace'},ruler=document.createElement("canvas").getContext("2d");
+const FACES={plain:'600 #px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif',book:'600 #px Georgia,"Noto Serif",serif',type:'700 #px "Courier New",Courier,monospace',...window.ZFONTS},ruler=document.createElement("canvas").getContext("2d");
 function setWords(most){const all=poem.words.split("\n").map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean);if(!all.length)return null;
   const lay=(L,rows,size)=>{const font=FACES[poem.face].replace("#",size),S=[];ruler.font=font;for(let i=0;i<L.length;i+=rows){const l=L.slice(i,i+rows);S.push({l,w:Math.max(...l.map(s=>ruler.measureText(s).width))})}return{S,rows,size,font,left:0,band:rows*size*1.22+14,need:S.reduce((a,s)=>a+s.w,0)+S.length*size*1.6}};
   for(const[a,b]of[[1,32],[1,26],[2,28],[2,23]]){const t=lay(all,a,b);if(t.need<=most)return t}
