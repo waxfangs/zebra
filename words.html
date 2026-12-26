@@ -303,4 +303,4 @@ let woke;const awake=new Promise(r=>woke=r);
 window.poster=async()=>{await awake;return{name:slug(),empty:!lines().length,draw(g,w,h,ink,fine){const D=fine/372;let q=compose(w,h);const u=290*D/q.cap;q=compose(w*u,h*u,D);g.save();g.scale(1/u,1/u);g.strokeStyle=ink;letters(g,q);g.restore()}}};
 (async()=>{put({style:"ribbon",form:"plain",fx:"",far:"50",size:"fit",own_:"6",cut:false,fat:"100",swell:"80",weave:"100",many:"21",gap:"20",pen:"1.7",night:false});$("text").value="NEUME PRESS";let o=null,s=null;try{o=await Promise.race([box("readonly",b=>b.get("now")),sleep(1500)]);s=await Promise.race([box("readonly",b=>b.get("sound")),sleep(3000)])}catch{}
   if(o){put(o);seed=o.seed;$("text").value=o.text}if(s)use(Float32Array.from(s.x,v=>v/32000),s.name);else use(trim(phrase(SR)),"");was=shot();show();woke()})();
-</script></body></html>
+</script><script src="spark.js"></script></body></html>
