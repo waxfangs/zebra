@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drawings</title>
+<script>if(parent!==window)document.documentElement.className="in"</script>
+<style>
+:root{--table:#cfd6d3;--ink:#14181a;--soft:#4d595a;--paper:#fcfdfc;--line:#a9b4b1;--go:#b3261e;--side:clamp(16px,4vw,48px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--table);color:var(--ink);font:17px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px var(--side)}
+h1{font-size:26px;margin:0;font-weight:700;margin-right:auto}
+#who{margin-right:auto;color:var(--soft)}
+button,select{font:inherit;color:inherit;background:transparent;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;cursor:pointer;min-height:44px}
+button:hover:not(:disabled){background:#ffffff70}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--ink);color:var(--paper);font-weight:600}
+button.main:hover:not(:disabled){background:#2c3538}
+button[aria-pressed=true],button[aria-pressed=true]:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+#top{position:sticky;top:0;z-index:2;background:var(--table);border-bottom:1.5px solid var(--line)}
+#feed{background:var(--ink);overflow-x:auto;overflow-y:hidden}
+#slot{padding:14px var(--side) 8px;width:max-content;min-width:100%}
+#paper{display:block;background:var(--paper);height:200px;width:auto;cursor:pointer}
+#keys{display:flex;padding-top:6px}
+#keys button{min-width:0;padding:0 8px;color:#a9b4b1;border:0;border-top:4px solid #566063;border-radius:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;margin-right:3px;flex:none}
+#keys button:hover{background:#ffffff18}
+#keys button[aria-pressed=true],#keys button[aria-pressed=true]:hover:not(:disabled){color:var(--paper);background:none;border-color:#ff8d84;font-weight:600}
+#bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px var(--side)}
+#say{flex:1 1 300px;min-width:0;min-height:1.4em;line-height:1.3}#say.bad{color:#8c1610;font-weight:600}
+main{padding:20px var(--side) 70px;max-width:900px}
+h2{font-size:20px;margin:0 0 10px}h3{font-size:17px;margin:0 0 8px;font-weight:600}
+section{margin:0 0 30px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.soft{color:var(--soft);margin:0 0 12px}
+label{display:flex;align-items:center;gap:10px}
+input[type=text]{font:inherit;padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);width:11em;max-width:100%}
+textarea{display:block;font:inherit;width:100%;max-width:620px;padding:10px 12px;margin:0 0 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);resize:vertical}textarea:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+input[type=range]{accent-color:var(--ink);width:190px;height:44px}
+.file{border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.file:hover{background:#ffffff70}.file:focus-within{outline:3px solid var(--go);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+#rec.on{background:var(--go);border-color:var(--go)}
+#piece{background:#e3e8e6;border-radius:8px;padding:16px;margin:0 0 30px;scroll-margin-top:calc(var(--top,0px) + 12px)}
+#piece .row:last-child{margin:0}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+#shelf div{background:var(--paper);border-radius:6px;padding:10px}#shelf img{display:block;width:100%;height:60px;object-fit:cover;object-position:left}
+#shelf .row{margin:8px 0 0}
+dialog{border:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:var(--ink);color:var(--paper)}
+dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-color:var(--paper)}dialog button:hover{background:#ffffff28}
+#roll{display:block;width:100%;max-width:760px;margin:0 auto;aspect-ratio:380/330;touch-action:pan-y;cursor:grab;background:#d3cab8}#sctl{padding:16px var(--side) 4px}#sctl input{accent-color:var(--paper)}
+#page{display:block;width:calc(100% - 2*var(--side));max-width:900px;margin:0 auto 40px;background:var(--paper)}
+@media(max-width:600px){#paper{height:168px}}
+@media(max-height:520px){#paper{height:110px}#top{position:static}}
+[hidden]{display:none!important}html.in h1.name{display:none}
+.lead{margin:0;padding:6px clamp(16px,4vw,48px) 14px;color:var(--ink)}
+.pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
+select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin:0 0 14px}.sizes button{text-align:left;padding:9px 12px}.sizes b,.sizes span{display:block}.sizes span{font-size:15px;line-height:1.25;opacity:.8}.chips button{padding:9px 14px}.num{font:inherit;width:6em;padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
+.tick{width:24px;height:24px;accent-color:var(--ink);flex:none}#paper{width:min(100%,300px);height:auto!important;max-height:none;margin:0 auto;display:block}#slot{width:100%;max-height:52vh;overflow:auto}#six{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:0 0 12px}#six[hidden]{display:none}#six button{padding:5px}#six canvas{width:100%;height:auto;display:block}#six span{display:block;font-size:15px}
+</style></head><body>
+<header><h1 class="name">Drawings</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
+<p class="lead">Give it a sound, and it grows a picture out of it.</p>
+<div id="top"><div id="feed"><div id="slot"><canvas id="paper" role="img" aria-label="A drawing made from your sound" style="cursor:default"></canvas></div></div>
+<div id="bar"><span id="say" role="status" aria-live="polite"></span></div></div>
+<main>
+<section><h2>1. Your sound</h2>
+<div class="row"><button id="rec" class="main">Record</button><label class="pickfile">Choose a song or loop<input type="file" id="own" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="play">Hear it</button></div>
+<p class="soft" id="which"></p></section>
+<section><h2>2. Draw it</h2>
+<div class="row"><button id="luck" class="main">Draw me something</button><button id="back" disabled>Undo</button><button id="more">Show me six</button></div>
+<div id="six" hidden></div>
+<input type="hidden" id="kind"><input type="hidden" id="made"><input type="hidden" id="size">
+<h3>What it draws</h3><div class="row chips" id="kinds"></div>
+<h3>Made of</h3><div class="row chips" id="mades"></div>
+<h3>Paper</h3><div class="row chips" id="sizes"></div>
+<div class="row"><label>How much is in it <input type="range" id="busy_" min="10" max="100" step="5"></label></div>
+<div class="row"><label><input type="checkbox" id="night" class="tick"> white on black</label><label><input type="checkbox" id="frame" class="tick"> a thin frame</label></div></section>
+<section><h2>3. Keep it</h2>
+<div class="row"><button id="print" class="main">Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="towall">Make it a poster</button></div>
+<label class="soft"><input type="checkbox" id="rests" checked class="tick"> print in short sections, with rests to keep the printer cool</label>
+<p class="soft">Everything stays on this device. Nothing is uploaded.</p></section>
+</main>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t)),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),sm=t=>{t=cl(t,0,1);return t*t*(3-2*t)},hs=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)},el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
+function phrase(sr){const o=new Float32Array(Math.round(sr*8)),N=[[0,196],[.55,293.66],[1.1,349.23],[1.9,440],[2.6,261.63],[3.4,392]];for(const[t,f]of N)for(let i=0,s=Math.round((t+.02)*sr);s+i<o.length;i++){const q=i/sr,e=Math.exp(-q*1.1)*Math.min(1,q*150);o[s+i]+=.2*e*(Math.sin(6.2832*f*q)+.45*Math.sin(6.2832*f*2.001*q)*Math.exp(-q*2)+.25*Math.sin(6.2832*f*3.003*q)*Math.exp(-q*4)+.5*Math.sin(3.1416*f*q))}return o}
+function trim(x){let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m<.002)return null;let a=0,b=x.length-1;while(Math.abs(x[a])<m*.015)a++;while(Math.abs(x[b])<m*.015)b--;a=Math.max(0,a-600);const y=x.slice(a,b+1200);for(let i=0;i<y.length;i++)y[i]/=m;return y}
+function smooth(a,r){const n=a.length;for(let q=0;q<2;q++){const s=new Float32Array(n+1);for(let i=0;i<n;i++)s[i+1]=s[i]+a[i];a=a.map((_,i)=>{const l=Math.max(0,i-r),h=Math.min(n,i+r+1);return(s[h]-s[l])/(h-l)})}return a}
+function fromCanvas(c,dots,bri){const w=c.width,h=c.height,p=c.getContext("2d").getImageData(0,0,w,h).data,g=new Float32Array(w*h),im=blank(h);
+  for(let i=0;i<w*h;i++){const a=p[i*4+3]/255;g[i]=(.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])*a+255*(1-a)+bri}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,on=g[i]<128,e=(g[i]-(on?0:255))/16;if(on)im.b[y*48+(x>>3)]|=128>>(x&7);
+    if(dots){if(x+1<w)g[i+1]+=e*7;if(y+1<h){if(x)g[i+w-1]+=e*3;g[i+w]+=e*5;if(x+1<w)g[i+w+1]+=e}}}
+  return im}
+function blank(h){return{h,b:new Uint8Array(48*h)}}
+function cv(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.fillStyle="#000";x.strokeStyle="#000";return[c,x]}
+/* ---------- talking to the printer ---------- */
+const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
+const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{}})(),hear_=(t,n,f)=>{if(t.addEventListener)t.addEventListener(n,f);else t["on"+n]=f};
+let dev,out,busy=false,credits=null,size=100,wake=[],inbox=[],mail=[];
+function say(t,bad){$("say").textContent=t;$("say").className=bad?"bad":""}
+let tried=false;const ready=async()=>{if(!out&&!busy)await connect(false);return !!out&&!busy};
+function buttons(){$("all").hidden=!!out||!tried;const on=!!out&&!busy;$("print").disabled=$("save").disabled=busy||!img;$("connect").disabled=$("all").disabled=busy;$("connect").textContent=out?"Reconnect":"Connect printer"}
+const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+function onCredit(e){const b=bytes(e.target.value);
+  if(b[0]===1&&b.length>=2){credits=(credits||0)+b[1];wake.splice(0).forEach(f=>f())}
+  else if(b[0]===2&&b.length>=3){const n=b[1]|b[2]<<8;if(n>=20)size=Math.min(n,200)}}
+function onReply(e){const b=[...bytes(e.target.value)];if(mail.length)mail.shift()(b);else inbox.push(b)}
+function reply(ms){if(inbox.length)return Promise.resolve(inbox.shift());return new Promise(r=>{const f=b=>{clearTimeout(t);r(b)},t=setTimeout(()=>{mail=mail.filter(m=>m!==f);r(null)},ms);mail.push(f)})}
+async function send(a){a=Uint8Array.from(a);let i=0;
+  while(i<a.length){
+    if(!out)throw Error("gone");
+    if(credits!==null&&credits<=0){let ok=false;await Promise.race([new Promise(r=>wake.push(()=>{ok=true;r()})),sleep(3000)]);if(!ok)credits=1;continue}
+    const part=a.slice(i,i+size);
+    try{await(out.writeValueWithoutResponse&&(!out.properties||out.properties.writeWithoutResponse!==false)?out.writeValueWithoutResponse(part):out.writeValueWithResponse?out.writeValueWithResponse(part):out.writeValue(part))}
+    catch(err){if(size>20&&out){size=size>100?100:20;await sleep(60);continue}throw err}
+    i+=part.length;send.count+=part.length;
+    if(credits!==null)credits--;else await sleep(12)}}
+send.count=0;
+async function ask(cmd){inbox=[];await send(cmd);return reply(900)}
+let keep=null;
+/* one printer shared by every tab of the app */
+window.holding=()=>out&&!busy?{dev,c:credits,s:size}:null;window.isBusy=()=>busy;
+window.leave=()=>{try{if(mr)mr.stop();stop()}catch{}out=null;$("who").textContent="no printer yet";buttons()};
+window.adopt=h=>{keep=h;return connect(false,h.dev)};
+async function connect(any,given){
+  if(!(navigator.bluetooth||BT)){say("This device can't talk to the printer. Tap Save picture, then print it from your Android phone or laptop.",true);return}
+  try{
+    const o={optionalServices:[U("ff00")]};
+    if(any)o.acceptAllDevices=true;else o.filters=[{services:[U("ff00")]},...["PPS","S1","DP","Luck","LJ","Mini"].map(n=>({namePrefix:n}))];
+    dev=given||await(navigator.bluetooth||BT).requestDevice(o);busy=true;buttons();say("Saying hello to "+(dev.name||"the printer")+"…");
+    hear_(dev,"gattserverdisconnected",()=>{if(!out)return;out=null;wake.splice(0).forEach(f=>f());$("who").textContent="printer went away";buttons();if(!busy)say("The printer disconnected. It may have gone to sleep.",true)});
+    credits=given?keep.c:null;size=given?keep.s:100;
+    const s=await(await dev.gatt.connect()).getPrimaryService(U("ff00")),cs=[],by=n=>cs.find(c=>c.uuid.toLowerCase()===U(n));for(const n of["ff01","ff02","ff03"])try{cs.push(await s.getCharacteristic(U(n)))}catch{}
+    if(!by("ff02"))throw Error("no writer");
+    for(const[n,f]of[["ff03",onCredit],["ff01",onReply]]){const c=by(n);if(c){hear_(c,"characteristicvaluechanged",f);await c.startNotifications()}}
+    out=by("ff02");await sleep(400);
+    const bat=await ask([16,255,80,241]),pc=bat&&bat.length===2&&bat[1]<=100?bat[1]:null;
+    $("who").textContent=(dev.name||"printer")+(pc!==null?`, battery ${pc}%`:"");say(given?"Printer is ready.":"Connected. Ready to print.");
+  }catch(e){if(e.name==="NotFoundError")say("No printer picked. Is it switched on? If you didn't see it, tap My printer wasn't listed.");
+    else{out=null;say("That one didn't answer. If you see two names for the printer, pick the one ending in BLE. Close any other printer app first.",true)}}
+  busy=false;tried=true;buttons()}
+async function print(im,show){
+  busy=true;buttons();let sent=false;
+  try{
+    const st=await ask([16,255,64]);
+    if(st&&st.length===1){const b=st[0];if(b&2)throw Error("The lid is open.");if(b&4)throw Error("It's out of paper.");if(b&0x50)throw Error("It's too hot. Give it a few minutes to cool down.");if(b&8)throw Error("The battery is too low. Plug it in for a while.")}
+    const total=im.b.length;inbox=[];
+    await send([16,255,16,0,+$("dark").value]);await reply(700);
+    await send(new Uint8Array(12));await send([16,255,241,3]);
+    
+    const from=send.count,timer=setInterval(()=>{const f=Math.min(1,(send.count-from)/total);say(`${resting||"Printing"} ${Math.round(f*100)}%. Keep this page in front.`);if(show)paint(f*im.h)},150);
+    try{await sections(im)}finally{clearInterval(timer);resting=""}
+    if(show)paint(im.h);
+    await send([27,74,100]);inbox=[];await send([16,255,241,69]);say("Finishing…");
+    sent=true;const ok=await reply(8000+im.h*10);await sleep(600);
+    say(ok?"Done. Tear it off gently.":"Everything was sent. If nothing came out, tell Claude exactly that.");
+  }catch(e){say(out?e.message:"The printer disconnected partway. Switch it off and on, then connect again.",true)}
+  if(show&&img)paint();busy=false;buttons();return sent}
+/* ---------- gentle printing: short sections, cut where there is least ink, with rests between ---------- */
+const PACE=80,REST=5000;let resting="";
+function cuts(im){const C=[];let a=0;const ink=y=>{let n=0;for(let i=0;i<48;i++){let v=im.b[y*48+i];while(v){n++;v&=v-1}}return n};while(im.h-a>620){let c=a+480,b=1e9;for(let y=a+380;y<a+580;y++){const n=ink(y)+Math.abs(y-a-480)*.05;if(n<b){b=n;c=y}}C.push(c);a=c}C.push(im.h);return C}
+const pause=async ms=>{const t=Date.now()+ms;while(Date.now()<t){if(!out)throw Error("gone");await sleep(Math.min(250,Math.max(1,t-Date.now())))}};
+async function sections(im){let a=0;for(const b of $("rests").checked?cuts(im):[im.h]){
+    if(a)for(let n=0;;n++){const s=await ask([16,255,64]),v=s&&s.length===1?s[0]:0;if(v&2)throw Error("The lid is open.");if(v&4)throw Error("It's out of paper.");if(!(v&0x50))break;if(n>=16)throw Error("It's too hot to go on. Let it cool for half an hour.");resting="It got too hot, so it's cooling down.";await pause(15000)}
+    resting="";const t=Date.now(),h=b-a;await send([29,118,48,0,48,0,h&255,h>>8]);await send(im.b.subarray(a*48,b*48));a=b;
+    if(b<im.h){await pause(h/PACE*1000-(Date.now()-t));resting="Resting, so the printer stays cool.";await pause(REST)}}}
+/* ---------- the sound ---------- */
+const COLS=6000,TALL=5900;let snd=null,name="",feat=null,img,seed=.4,voices=0;
+function soft(a,s){const r=Math.max(1,Math.round(s*2.5)),k=[];let t=0;for(let i=-r;i<=r;i++){const v=Math.exp(-(i/s)*(i/s)/2);k.push(v);t+=v}const n=a.length,o=new Float32Array(n);for(let i=0;i<n;i++){let v=0;for(let j=-r;j<=r;j++)v+=a[Math.min(n-1,Math.max(0,i+j))]*k[j+r];o[i]=v/t}return o}
+function listen(x){const k=x.length/COLS,e=new Float32Array(COLS),z=new Float32Array(COLS);for(let i=0;i<COLS;i++){const a=i*k|0,b=Math.min(x.length,Math.max(a+2,(i+1)*k|0)),st=Math.max(1,(b-a)/1500|0);let s=0,c=0,q=0,m=0;for(let j=a;j<b;j+=st){s+=x[j]*x[j];c++}const w0=Math.max(1,a-300),w1=Math.min(x.length,a+300);for(let j=w0;j<w1;j++){if((x[j]>0)!==(x[j-1]>0))q++;m++}e[i]=Math.sqrt(s/Math.max(1,c));z[i]=q/Math.max(1,m)}
+  const t=[...e].sort((a,b)=>a-b)[COLS*.97|0]+1e-6;for(let i=0;i<COLS;i++)e[i]=Math.min(1.2,e[i]/t);const lo=soft(e,26),mid=soft(e,9),slow=soft(e,28);let c=soft(z,18),u=0,d=0;for(const v of c)u+=v/COLS;for(const v of c)d+=(v-u)*(v-u)/COLS;d=Math.sqrt(d)+1e-6;c=c.map(v=>cl((v-u)/d,-1.5,1.5));
+  return{e:lo,f:mid.map((v,i)=>cl(1+1.5*(v-slow[i])/(slow[i]+.15),.5,1.5)),c}}
+const at=(a,t)=>{const p=cl(t,0,1)*(COLS-1),i=Math.min(COLS-2,p|0),f=p-i;return a[i]*(1-f)+a[i+1]*f};
+let mr=null,opening=false,clock=0,AC,now=null;
+async function decode(blob){const b=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer()),n=Math.min(b.length,SR*300),y=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<n;i++)y[i]+=q[i]/b.numberOfChannels}return y}
+$("own").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||opening||busy)return;opening=true;const n=f.name.replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,40);say(`Opening ${n}…`);await sleep(30);try{const y=trim(await decode(f));if(!y||y.length<SR*.1)throw 0;use(y,n);show();keepNow(true)}catch{say(`I couldn't open ${n}. Try a WAV, MP3 or M4A.`,true)}opening=false};
+$("rec").onclick=async()=>{if(mr){mr.stop();return}if(busy||opening)return;stop();let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch{say("The browser didn't let me use the microphone. Allow it, or choose a file instead.",true);return}
+  const bits=[],t0=Date.now(),M=mr=new MediaRecorder(st);M.ondataavailable=e=>bits.push(e.data);
+  M.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());mr=null;$("rec").className="main";$("rec").textContent="Record again";say("Listening to it…");try{const y=trim(await decode(new Blob(bits,{type:M.mimeType})));if(!y||y.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}use(y,"your voice");show();keepNow(true)}catch{say("That recording didn't work. Try once more.",true)}};
+  M.start();$("rec").className="main on";say("Listening. Make any sound you like.");const tick=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tick();clock=setInterval(tick,250)};
+function stop(){if(now){const n=now;now=null;try{n.onended=null;n.stop()}catch{}}$("play").textContent="Hear it"}
+$("play").onclick=async()=>{if(now)return stop();AC=AC||new AudioContext();await AC.resume();const b=AC.createBuffer(1,snd.length,SR);b.copyToChannel(snd,0);const s=now=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.value=.8;s.connect(g);g.connect(AC.destination);s.onended=stop;s.start();$("play").textContent="Stop"};
+async function give(c,n){c.toBlob(async b=>{if(!b){say("That picture was too big for this device.",true);return}const f=new File([b],n,{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=el("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say("Saved the picture.")})}
+const slug=()=>(lines().join(" ").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"words");
+$("save").onclick=()=>{if(!img)return;const[c,x]=cv(img.h,W),o=x.createImageData(img.h,W),p=new Uint32Array(o.data.buffer);for(let y=0;y<img.h;y++)for(let q=0;q<W;q++)p[(W-1-q)*img.h+y]=img.b[y*48+(q>>3)]&(128>>(q&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);give(c,slug()+".png")};
+/* ---------- the drawings. each is a list of strokes on a page 384 wide and H tall ---------- */
+const TAU=6.283185,KINDS={sand:"Sand tides",rings:"Rings",hills:"Mountains",tree:"Tree",stars:"Stars",orbit:"Orbits",moth:"Moth"},MADE={grains:"Grains",dots:"Dots",lines:"Lines"},SHEETS={square:["Square, 2 inches",384],tall:["Tall, 4 inches",812],long:["Long, 8 inches",1624]};
+const dice=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function noise(r){const P=Array.from({length:1024},r),g=(x,y)=>P[((x&31)*33+(y&31))&1023];return(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=sm(x-i),b=sm(y-j);return(g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b}}
+const DRAW={
+ sand(H,r,m,add){const n=noise(r),count=Math.round((40+260*m)*H/600),twist=1.6+r()*2.4,z=90+r()*120;for(let k=0;k<count;k++){let x=r()*384,y=r()*H;const t=y/H,len=25+110*at(feat.e,t),p=[x,y];for(let s=0;s<len;s++){const a=n(x/z,y/z)*TAU*twist+at(feat.c,cl(t+s/len*.04,0,1))*.9;x+=Math.cos(a)*3;y+=Math.sin(a)*3;if(x<8||x>376||y<8||y>H-8)break;p.push(x,y)}add(p,.5+at(feat.e,t))}},
+ rings(H,r,m,add){const n=noise(r),c=Math.max(1,Math.round(H/430));for(let i=0;i<c;i++){const cx=192+(r()-.5)*90,cy=H*(i+.5)/c+(r()-.5)*40,R=Math.min(156,H/c*.43),rings=Math.round(7+24*m);for(let k=1;k<=rings;k++){const t0=(i+(k-1)/rings)/c,p=[];for(let s=0;s<=240;s++){const a=s/240*TAU,u=t0+Math.abs(s/120-1)/(c*rings)*2,d=R*k/rings*(1+.22*(at(feat.e,u)-.45)*(k/rings)+.3*(n(Math.cos(a)*2+5+k*.09,Math.sin(a)*2+5+i*7)-.5));p.push(cl(cx+Math.cos(a)*d,5,379),cy+Math.sin(a)*d)}add(p,k%5?1:2)}}},
+ hills(H,r,m,add){const n=noise(r),rows=Math.round((10+34*m)*H/600),top=Math.min(130,H*.24),floor=new Float32Array(385).fill(H+9),all=[];for(let k=rows-1;k>=0;k--){const t=k/Math.max(1,rows-1),base=top+(H-top-14)*t;let p=[];const mid=.25+r()*.5;for(let x=8;x<=376;x+=2){const u=(x-8)/368,y=base-(at(feat.e,(k+u)/rows)*n(x/23,k*3.1)*1.5+.15*n(x/6,k))*(H-top)/rows*3.2*Math.exp(-Math.pow((u-mid)*2.6,2))-n(x/80,k)*9;if(y<floor[x]-1){p.push(x,y);floor[x]=y}else{if(p.length>2)all.push(p);p=[]}}if(p.length>2)all.push(p)}for(const p of all)add(p,1);
+   const sx=60+r()*264,sr=18+at(feat.e,.5)*22,sy=top*.5;for(let q=sr;q>2;q-=5.5){const p=[];for(let s=0;s<=60;s++)p.push(sx+Math.cos(s/60*TAU)*q,sy+Math.sin(s/60*TAU)*q*.999);add(p,1)}},
+ tree(H,r,m,add){const trees=Math.max(1,Math.round(H/480)),h=H/trees;for(let n=0;n<trees;n++){const S=[],put_=(p,w)=>S.push([p,w]),deep=7+Math.round(m*3),lean=(r()-.5)*.25;let k=n*31;const grow=(x,y,a,len,d)=>{const t=(k++%97)/97,e=at(feat.e,t),x2=x+Math.cos(a)*len,y2=y+Math.sin(a)*len,bend=(r()-.5)*len*.35,p=[];for(let s=0;s<=8;s++){const u=s/8,b=Math.sin(u*3.14159)*bend;p.push(x+(x2-x)*u-Math.sin(a)*b,y+(y2-y)*u+Math.cos(a)*b)}for(let w=Math.max(1,d-4);w>0;w--)put_(p.map((v,i)=>i%2?v:v+(w-1)*2.2),1+d*.12);
+     if(d<=1||len<5){for(let q=0;q<3*e*m+1;q++){const ax=x2+(r()-.5)*18,ay=y2+(r()-.5)*18;put_([ax,ay,ax+1.5,ay+1],2)}return}const spread=.3+.5*e+r()*.25;grow(x2,y2,a-spread+lean,len*(.66+r()*.16),d-1);grow(x2,y2,a+spread*(.6+r()*.6)+lean,len*(.62+r()*.18),d-1);if(r()<.2*m)grow(x2,y2,a+(r()-.5)*.4,len*.6,d-2)};
+   grow(0,0,-1.5708,90,deep);let x0=0,x1=0,y0=0;for(const[p]of S)for(let i=0;i<p.length;i+=2){x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);y0=Math.min(y0,p[i+1])}
+   const z=Math.min(352/(x1-x0),(h-34)/-y0),dx=192-z*(x0+x1)/2,base=h*(n+1)-16;for(const[p,w]of S)add(p.map((v,i)=>i%2?base+v*z:dx+v*z),w);const g=[];for(let x=20;x<=364;x+=4)g.push(x,base+2+(r()-.5)*4);add(g,1.5)}},
+ stars(H,r,m,add){const want=Math.round((8+26*m)*H/600),S=[];for(let tries=0;S.length<want&&tries<4000;tries++){const t=r(),e=at(feat.e,t);if(r()>e*e+.08)continue;const x=26+r()*332,y=18+t*(H-36);if(S.every(s=>Math.hypot(s[0]-x,s[1]-y)>34))S.push([x,y,4+e*17*(.4+r())])}S.sort((a,b)=>a[1]-b[1]);
+   S.forEach(([x,y,R],i)=>{const rays=5+Math.floor(r()*9),turn=r()*TAU;for(let k=0;k<rays;k++){const a=turn+k/rays*TAU,q=R*(k%2?.55:1);add([x+Math.cos(a)*3,y+Math.sin(a)*3,x+Math.cos(a)*q,y+Math.sin(a)*q],1.3)}add([x,y,x+.5,y],4);const near=S.slice(0,i).sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y)).slice(0,r()<.3?2:1);for(const[a,b,c]of near){const d=Math.hypot(a-x,b-y),p=[];for(let s=(R+4)/d;s<1-(c+4)/d;s+=4/d)p.push(x+(a-x)*s,y+(b-y)*s);if(p.length>2)add(p,.7)}});
+   for(let k=0;k<700*m*H/600;k++){const x=6+r()*372,y=6+r()*(H-12);if(r()<at(feat.e,y/H))add([x,y,x+.4,y],.8+r())}},
+ orbit(H,r,m,add){const c=Math.max(1,Math.round(H/400));for(let i=0;i<c;i++){const t=(i+.5)/c,R=Math.min(170,H/c*.45),cx=192,cy=H*t,f=2+Math.floor(r()*3),g=f+(r()<.5?1:-1),h=1+Math.floor(r()*4),d=.003+Math.abs(at(feat.c,t))*.006,ph=r()*TAU,turns=14+Math.round(50*m),p=[];for(let s=0;s<=turns*110;s++){const q=s/110*TAU,u=s/(turns*110),k=Math.exp(-u*1.7),e=.55+.45*at(feat.e,(i+u)/c);p.push(cx+R*k*e*(.72*Math.sin(f*q+ph)+.28*Math.sin((h+d)*q)),cy+R*k*e*(.72*Math.sin((g+d)*q)+.28*Math.cos(h*q+ph)))}add(p,.7)}},
+ moth(H,r,m,add){const c=Math.max(1,Math.round(H/430)),n=noise(r),both=(p,w)=>{add(p,w);add(p.map((v,i)=>i%2?v:384-v),w)};for(let i=0;i<c;i++){const cy=H*(i+.5)/c,s=Math.min(1,H/c/384),veins=Math.round(14+40*m),tilt=r()*.5,a1=150+r()*30,a2=95+r()*55,edge=a=>{const up=Math.sin(Math.max(0,-a+.15)*1.9),low=Math.sin(Math.max(0,a+.05)*2.1);return(a<0?a1*Math.pow(Math.max(0,up),.6):a2*Math.pow(Math.max(0,low),.7))+14},rim=[];
+     for(let k=0;k<=veins;k++){const u=k/veins,a=-1.45+2.8*u,L=edge(a+tilt*.3)*(.78+.3*at(feat.e,(i+u)/c))*s,p=[];for(let q=0;q<=30;q++){const v=q/30,w=a+(n(v*4+k*.7,i*9)-.5)*.5*v,x=196+Math.cos(w)*L*v,y=cy+Math.sin(w)*L*v;p.push(cl(x,192,378),y)}both(p,.8);rim.push(p[60],p[61]);if(r()<.35*m){const R=3+at(feat.e,u)*11,j=2*(14+Math.floor(r()*12)),e=[];for(let q=0;q<=24;q++)e.push(p[j]+Math.cos(q/24*TAU)*R,p[j+1]+Math.sin(q/24*TAU)*R);both(e,1.6)}}
+     both(rim,2);for(let q=1;q<=3;q++)both(rim.map((v,k)=>k%2?cy+(v-cy)*(1-q*.2):192+(v-192)*(1-q*.2)),.6);
+     for(let k=0;k<9;k++){const p=[],y=cy+(-48+k*13)*s,w=(11-Math.abs(k-3))*s;for(let q=0;q<=24;q++)p.push(192+Math.cos(q/24*TAU)*w,y+Math.sin(q/24*TAU)*7*s);add(p,1.6)}
+     const f=[];for(let q=0;q<=30;q++){const v=q/30;f.push(196+70*v*v*s,cy+(-55-85*v+25*v*v)*s)}both(f,1.4);both([f[60],f[61],f[60]+1,f[61]],5)}}
+};
+/* turn strokes into ink: grains of sand, rows of dots, or plain lines */
+function ink(g,H,s){const r=dice(s.seed+7),strokes=[];DRAW[s.kind](H,dice(s.seed),s.busy/100,(p,w)=>strokes.push([p,w]));g.lineCap=g.lineJoin="round";
+  const dot=(x,y,d)=>{g.lineWidth=d;g.beginPath();g.moveTo(x,y);g.lineTo(x+.02,y);g.stroke()};
+  for(const[p,w]of strokes){if(s.made==="lines"){g.lineWidth=cl(1.1+w*.5,1.4,4);g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();continue}
+    const grain=s.made==="grains",step=grain?1.9/cl(.5+w*.45,.6,1.7):5.5;let left=0;for(let i=2;i<p.length;i+=2){const x0=p[i-2],y0=p[i-1],dx=p[i]-x0,dy=p[i+1]-y0,d=Math.hypot(dx,dy);let t=left;for(;t<d;t+=step){const x=x0+dx*t/d,y=y0+dy*t/d;
+          if(grain){const j=(r()-.5)*(r()-.5)*(4+w*3.2);dot(x+(r()-.5)*1.6-dy/d*j,y+(r()-.5)*1.6+dx/d*j,1.4+r()*.9)}else dot(x,y,cl(1.6+w*1.1,2,5))}left=t-d}
+    if(p.length===4&&Math.hypot(p[2]-p[0],p[3]-p[1])<2)dot(p[0],p[1],cl(w*1.6,2,9))}
+  if(s.frame){g.lineWidth=2;for(const m of[2,6]){g.beginPath();g.moveTo(m,m);g.lineTo(384-m,m);g.lineTo(384-m,H-m);g.lineTo(m,H-m);g.lineTo(m,m);g.stroke();g.lineWidth=1}}}
+function picture(s,k=1){const H=SHEETS[s.size][1],[c,g]=cv(384*k,H*k);g.scale(k,k);if(s.night){g.fillStyle="#000";g.fillRect(0,0,384,H);g.strokeStyle="#fff"}else g.strokeStyle="#000";ink(g,H,s);return c}
+/* ---------- the sound ---------- */
+function use(x,n){stop();snd=x;name=n;feat=listen(x);$("which").textContent=name?`Drawn from ${name}.`:"Drawn from a little melody, until you add your own sound.";$("six").hidden=true}
+/* ---------- controls ---------- */
+let sd=1,past=[],was=null,upright=null;
+const now_=()=>({seed:sd,kind:$("kind").value,made:$("made").value,size:$("size").value,busy:+$("busy_").value,night:$("night").checked,frame:$("frame").checked});
+function put(s){sd=s.seed;$("kind").value=s.kind;$("made").value=s.made;$("size").value=s.size;$("busy_").value=s.busy;$("night").checked=s.night;$("frame").checked=s.frame}
+function show(t){const s=now_();upright=picture(s);img=fromCanvas(upright,false,0);const c=$("paper");c.width=384;c.height=img.h;paint();buttons();
+  for(const[id,k]of[["kinds",s.kind],["mades",s.made],["sizes",s.size]])for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.k===k);
+  say((t?t+" ":"")+`${KINDS[s.kind]}, ${(img.h/203).toFixed(0)} inches of paper.`)}
+/* the picture stands upright on screen, the way it comes out of the printer */
+function paint(done=0){const c=$("paper"),h=img.h,x=c.getContext("2d"),o=x.createImageData(384,h),p=new Uint32Array(o.data.buffer);if(c.width!==384||c.height!==h){c.width=384;c.height=h}
+  for(let y=0;y<h;y++){const back=y<done?0xffb9c4f2:0xfffcfdfc;for(let q=0;q<384;q++)p[y*384+q]=img.b[y*48+(q>>3)]&(128>>(q&7))?0xff1a1814:back}x.putImageData(o,0,0)}
+function remember(){past.push(was);if(past.length>40)past.shift();was=now_();$("back").disabled=false;keepNow()}
+function change(o,t){if(busy)return;put({...now_(),...o});$("six").hidden=true;show(t);remember()}
+const fresh=()=>1+Math.floor(Math.random()*1e9);
+function chips(id,list,key){for(const k in list){const b=el("button",Array.isArray(list[k])?list[k][0]:list[k]);b.dataset.k=k;b.onclick=()=>change({[key]:k});$(id).append(b)}}
+chips("kinds",KINDS,"kind");chips("mades",MADE,"made");chips("sizes",SHEETS,"size");
+const pick=o=>{const k=Object.keys(o);return k[Math.random()*k.length|0]};
+const dream=kind=>({seed:fresh(),kind,made:Math.random()<.55?"grains":pick(MADE),busy:30+5*(Math.random()*14|0)});
+$("luck").onclick=()=>{let k;do k=pick(KINDS);while(k===$("kind").value);change(dream(k))};
+$("more").onclick=()=>{if(busy)return;const S=$("six");if(!S.hidden){S.hidden=true;return}S.textContent="";const K=Object.keys(KINDS).sort(()=>Math.random()-.5).slice(0,6);for(const k of K){const s={...now_(),...dream(k),size:"square"},b=el("button"),c=picture(s);b.append(c,el("span",KINDS[k]));b.onclick=()=>change({seed:s.seed,kind:s.kind,made:s.made,busy:s.busy,size:"square"});S.append(b)}S.hidden=false};
+$("back").onclick=()=>{if(busy||!past.length)return;put(past.pop());was=now_();$("back").disabled=!past.length;show("Undone.");keepNow()};
+for(const i of["busy_","night","frame"]){$(i).onchange=()=>{if(busy){put(was);return}show();remember()}}
+$("save").onclick=()=>{if(img)give(picture(now_(),3),"drawing-"+$("kind").value+".png")};
+$("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
+$("print").onclick=async()=>{if(img&&!busy){stop();if(await ready())print(img,true)}};
+$("towall").onclick=()=>{if(busy)return;keepNow();try{localStorage.setItem("wall-from","drawings")}catch{}if(parent!==window&&parent.open_)parent.open_("wall");else say("Open this from Neume Press to make posters.",true)};
+/* ---------- it remembers, on this device only ---------- */
+const DB=new Promise(r=>{try{const q=indexedDB.open("neume-drawings",1);q.onupgradeneeded=()=>q.result.createObjectStore("box");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+const box=async(m,f)=>{const d=await DB;if(!d)throw 0;return new Promise((r,j)=>{const t=d.transaction("box",m),q=f(t.objectStore("box"));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)})};
+function keepNow(sound){box("readwrite",s=>{if(sound)s.put({name,x:Int16Array.from(snd,v=>cl(v,-1,1)*32000)},"sound");return s.put(now_(),"now")}).catch(()=>{})}
+/* Wall borrows the drawing and draws it again, sharp, to fill the page. a wide page gets several side by side */
+let woke;const awake=new Promise(r=>woke=r);
+window.poster=async()=>{await awake;const s=now_();return{name:"drawing-"+s.kind,empty:false,draw(g,w,h,colour){const H=SHEETS[s.size][1],n=Math.max(1,Math.min(6,Math.round(w/h/(384/H)))),k=Math.min(w/(n*400-16),h/H);g.save();g.translate((w-k*(n*400-16))/2,(h-k*H)/2);g.scale(k,k);g.strokeStyle=colour;for(let i=0;i<n;i++){ink(g,H,{...s,seed:s.seed+i*101,night:false});g.translate(400,0)}g.restore()}}};
+(async()=>{put({seed:fresh(),kind:"moth",made:"grains",size:"square",busy:60,night:false,frame:true});let o=null,s=null;try{o=await Promise.race([box("readonly",b=>b.get("now")),sleep(1500)]);s=await Promise.race([box("readonly",b=>b.get("sound")),sleep(3000)])}catch{}
+  if(o)put(o);if(s)use(Float32Array.from(s.x,v=>v/32000),s.name);else use(trim(phrase(SR)),"");was=now_();show();woke()})();
+</script></body></html>

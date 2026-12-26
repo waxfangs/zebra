@@ -126,7 +126,7 @@ for(const i of["w","h","ink","paper","cap","det"])$(i).oninput=soon;for(const i 
 $("song").onchange=()=>{song=+$("song").value;$("cap").value=$("song").selectedOptions[0].textContent;look()};
 $("swap").onclick=()=>{[$("ink").value,$("paper").value]=[$("paper").value,$("ink").value];look()};addEventListener("resize",soon);
 /* take what is open in Waves */
-const FROM={waves:"Waves",words:"Words",zine:"Zine",strips:"Drones",chladni:"Chladni"};let turn=0;
+const FROM={waves:"Waves",words:"Words",zine:"Zine",drawings:"Drawings",chladni:"Chladni"};let turn=0;
 for(const k in FROM){const b=document.createElement("button");b.textContent=FROM[k];b.dataset.k=k;b.onclick=()=>{if(!busy&&k!==from){from=k;arrive()}};$("froms").append(b)}
 $("flip").onclick=()=>{flip=!flip;sizes();look()};
 window.arrive=async()=>{const go=read_("wall-from");if(FROM[go]){from=go;try{localStorage.removeItem("wall-from")}catch{}}const me=++turn;$("save").disabled=true;[...$("froms").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===from));
