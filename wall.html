@@ -26,6 +26,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink)}input[type=c
 .pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
 select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
 #pairs{display:flex;flex-wrap:wrap;gap:10px}#pairs button{display:inline-flex;align-items:center;gap:8px;padding:9px 12px}#pairs i{width:20px;height:20px;border-radius:50%}#pairs i+i{margin-left:-14px;mix-blend-mode:multiply}
+#froms button[aria-pressed=true],#froms button[aria-pressed=true]:hover{background:var(--ink);color:var(--paper);font-weight:600}
 </style></head><body>
 <h1>Wall Press</h1>
 <p class="lead">Turn anything you made here into a poster, a sign or a big banner.</p>
@@ -150,7 +151,7 @@ window.arrive=async()=>{const go=read_("wall-from");if(FROM[go]){from=go;try{loc
   $("lookbox").hidden=$("detbox").hidden=from!=="waves";inks();$("finebox").hidden=from!=="waves"&&from!=="words";if(from!=="waves")$("songbox").hidden=true;$("say").textContent=`Getting your ${from==="words"?"words":from==="waves"?"song":"art"} from ${FROM[from]}…`;
   if(from==="waves")return waves(me);if(last!==from)$("cap").value="";last=from;let a=null;try{const w=await parent.borrow(from);a=w.poster&&await w.poster()}catch{}if(me!==turn)return;art=a&&!a.empty?a:null;if(!art){const c=$("view");c.width=c.width;$("say").textContent=parent.borrow?`There's nothing in ${FROM[from]} yet. Make something there, then come back.`:"Open this from Neume Press, so it can borrow your art.";return}$("save").disabled=false;look()};
 let last="";const read_=k=>{try{return localStorage.getItem(k)}catch{return null}};
-async function waves(me){last=from;try{W=await parent.borrow("waves")}catch{}if(!W||!W.wall){$("say").textContent="Open this from Neume Press, so it can borrow your song from Waves.";W=null;return}if(me!==turn)return;
+async function waves(me){last=from;try{W=await parent.borrow("waves");if(W.arrive)await W.arrive()}catch{}if(!W||!W.wall){$("say").textContent="Open this from Neume Press, so it can borrow your song from Waves.";W=null;return}if(me!==turn)return;
   const n=W.wall.now();if(!$("look").options.length)W.wall.looks.forEach((q,i)=>$("look").add(new Option(q.n+(q.round?" (round)":""),i)));$("look").value=n.look;$("det").value=n.det*10;pen=n.pen;song=n.song;$("cap").value=n.title;
   $("song").textContent="";n.songs.forEach((t,i)=>$("song").add(new Option(t,i)));$("song").value=n.song;$("songbox").hidden=n.songs.length<2;$("save").disabled=false;inks();look()}
 let keep=null;window.adopt=h=>{keep=h};window.holding=()=>keep;window.leave=()=>{keep=null};window.isBusy=()=>busy;

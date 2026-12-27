@@ -46,17 +46,17 @@ input[type=range]{accent-color:var(--ink);width:180px;height:32px}
 .lead{margin:0;padding:6px clamp(16px,4vw,48px) 14px;color:var(--ink)}
 .pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
 select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
+#bar #say{flex:1 1 100%}.fold{margin:0 0 22px;border:1.5px solid var(--line);border-radius:8px;padding:0 14px}.fold summary{min-height:48px;padding:11px 0;font-weight:600;cursor:pointer}.fold summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}.fold[open]{padding-bottom:6px}.offer{margin:-10px 0 22px}#top{position:sticky;top:0;z-index:2;background:var(--table)}@media(max-height:560px){#top{position:static}}
+@media(max-width:600px){#bar{gap:8px}#bar button{padding:9px 11px;font-size:16px}}
 </style></head><body>
 <header><h1>Wave Press</h1><span id="who" class="soft">no printer yet</span>
 <button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
 <p class="lead">Turn a recording or a song into a sticker drawn by its own sound.</p>
-<div id="feed" tabindex="0" aria-label="Print preview"><div id="slot"><canvas id="paper"></canvas></div></div>
-<div id="bar"><button id="print" class="main" disabled>Print</button><button id="hello" disabled>Tiny test print</button><button id="save">Save picture</button>
-<label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label>
-<span id="say" role="status" aria-live="polite"></span></div>
+<div id="top"><div id="feed" tabindex="0" aria-label="Print preview"><div id="slot"><canvas id="paper"></canvas></div></div>
+<div id="bar"><span id="say" role="status" aria-live="polite"></span><button id="print" class="main" disabled>Print</button><button id="save">Save picture</button><button id="towall">Make it a poster</button></div></div>
 <main>
 <h2>1. Your sound</h2>
-<div class="row"><button id="rec" class="main">Record</button><label class="pickfile">Choose songs<input type="file" id="own" multiple accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="play">Play it</button><span id="which" class="soft"></span></div>
+<div class="row"><button id="rec" class="main">Record</button><label class="pickfile">Choose songs<input type="file" id="own" multiple accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="play">Play it</button><span id="which" class="soft"></span></div><div id="offers"></div>
 <div id="pile" hidden><div class="row" id="songs"></div><div class="row"><label><input type="checkbox" id="every" checked> put every song on one strip, with lines to cut along</label><button id="clear">Clear the songs</button></div></div>
 <div id="load" hidden><div id="loadbar"><i></i></div><div id="queue"></div></div>
 <h2>2. Pick a look</h2><div class="row"><button id="deal" class="main">Show me twelve ideas</button><button id="luck">Surprise me</button><button id="shut" hidden>Hide the ideas</button></div><div id="wall" hidden></div><div id="looks" class="few"></div><button id="more" aria-expanded="false" style="margin-bottom:26px"></button>
@@ -69,8 +69,10 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <label><input type="checkbox" id="night"> white on black</label><label id="mixbox" hidden><input type="checkbox" id="mix"> a different look for every song</label></div>
 <div class="row"><label><input type="checkbox" id="cut" checked> cut lines, so it fits a frame</label><label id="cutbox" hidden>Cut it <select id="cutas"><option value="2">round</option><option value="1">square</option></select></label></div>
 <div class="row"><label>Caption <input id="title" maxlength="40" placeholder="leave empty for none" autocomplete="off"></label></div>
-<p class="soft">Recordings stay on this device. Nothing is uploaded.</p>
+<h2>4. Printer</h2><div class="row"><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="hello" disabled>Tiny test print</button></div>
+<p class="soft">Everything stays on this device. Nothing is uploaded.</p>
 </main>
+<script src="sound.js"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t));
@@ -212,7 +214,7 @@ function refresh(){const all=songs.length>1&&$("every").checked;let left=0;
     img=blank(h);let y=0;A.forEach((m,q)=>{if(q)y+=gapOf(A[q-1],m);img.b.set(m.b,y*48);y+=m.h;const next=A[q+1];if(m.cut||(next&&next.cut))return;for(let i=0;i<48;i+=2)for(let k=11;k<13;k++)img.b[(y+k)*48+i]=255})}
   else made=[img=one($("title").value.trim())];$("cutbox").hidden=!$("cut").checked||!made.some(m=>LOOKS[m.k].round);
   paint();$("len").disabled=!!LOOKS[look].round&&!(all&&$("mix").checked);$("mixbox").hidden=!all;$("wherebox").hidden=$("zoom").value==="0";if(!busy)say((all?`${songs.length-left} songs, `:"")+`${(img.h/203).toFixed(1)} inches of paper`+(left?`. The last ${left} didn't fit. Choose shorter paper, or print them after.`:""))}
-function pile(){const S=$("songs");S.textContent="";$("pile").hidden=songs.length<2;songs.forEach((s,i)=>{const b=document.createElement("button"),w=document.createElement("span"),c=document.createElement("canvas");w.textContent=s.t||s.n;s.shape=s.shape||loud(grow_(s.x),120);tiny(c,s.shape,i===now?"#fcfdfc":"#14181a");b.append(w,c);b.setAttribute("aria-pressed",i===now);b.onclick=()=>choose(i);S.append(b)})}
+function pile(){const S=$("songs");S.textContent="";$("pile").hidden=songs.length<2;songs.forEach((s,i)=>{const b=document.createElement("button"),w=document.createElement("span"),c=document.createElement("canvas");w.textContent=s.t||s.n;s.shape=s.shape||loud(grow_(s.x),120);tiny(c,s.shape,i===now?"#fcfdfc":"#14181a");b.append(w,c);b.setAttribute("aria-pressed",i===now);b.onclick=()=>{if(busy||opening)return;choose(i);mine()};S.append(b)})}
 function choose(i){stop();now=i;const s=songs[i];snd=grow_(s.x);$("title").value=s.t;$("which").textContent=`${s.n}, ${(snd.length/SR).toFixed(0)} seconds`;pile();refresh();thumbs();buttons()}
 let made=[];
 /* tell the Frames tab what was printed: how long it is, how loud it is along the way, and the picture */
@@ -224,7 +226,7 @@ function shelve(printed){let S=[];try{S=parent.shelf||JSON.parse(localStorage.ge
   for(let n=S.length;n>0;n--)try{localStorage.setItem("frame-shelf",JSON.stringify(S.slice(0,n)));break}catch{}}
 let round_=0;async function thumbs(){const me=++round_;for(const[k,t]of[...document.querySelectorAll("#looks canvas")].entries()){await sleep(0);if(me!==round_||busy)return;const L=LOOKS[k].round?W:900,c=draw(k,L,372,$("det").value/10,"");t.width=900;t.height=W;const x=t.getContext("2d");x.fillStyle=$("night").checked?"#000":"#fcfdfc";x.fillRect(0,0,900,W);x.drawImage(c,(900-L)/2,0)}}
 function tiny(c,x,ink){const n=120;c.width=n*3;c.height=78;const g=c.getContext("2d"),e=loud(x,n);g.fillStyle=ink;e.forEach((v,i)=>{const h=Math.max(2,v*72);g.fillRect(i*3,39-h/2,2,h)})}
-function take(y,name){const q=y&&trim(y);if(!q||q.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}stop();snd=q;label=name;$("which").textContent=`${label}, ${(q.length/SR).toFixed(1)} seconds`;$("load").hidden=true;refresh();thumbs();buttons()}
+function take(y,name){const q=y&&trim(y);if(!q||q.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}stop();snd=q;label=name;$("which").textContent=`${label}, ${(q.length/SR).toFixed(1)} seconds`;$("load").hidden=true;refresh();thumbs();buttons();return true}
 /* ---------- talking to the printer ---------- */
 const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`;
 const BT=navigator.bluetooth||(()=>{try{return parent.navigator.bluetooth}catch{}})(),hear_=(t,n,f)=>{if(t.addEventListener)t.addEventListener(n,f);else t["on"+n]=f};
@@ -310,13 +312,13 @@ $("own").onchange=async e=>{const F=[...e.target.files];if(!F.length||opening)re
     bar.style.width=(i+1)/F.length*100+"%"}
   e.target.value="";opening=false;$("own").disabled=false;
   if(!songs.length){say("I can't open that kind of sound. Try a WAV, MP3 or M4A.",true);return}
-  await sleep(500);if(failed){Q.querySelectorAll("div:not(.bad)").forEach(d=>d.remove());setTimeout(()=>{if(!opening)$("load").hidden=true},15000)}else $("load").hidden=true;choose(songs.length>1?0:now);
+  await sleep(500);if(failed){Q.querySelectorAll("div:not(.bad)").forEach(d=>d.remove());setTimeout(()=>{if(!opening)$("load").hidden=true},15000)}else $("load").hidden=true;choose(songs.length>1?0:now);mine(true);
   if(over)say(`Twelve songs at a time is the most. ${over} left for the next batch.`,true)};
-$("clear").onclick=()=>{songs=songs.slice(now,now+1);choose(0)};$("every").onchange=refresh;
+$("clear").onclick=()=>{songs=songs.slice(now,now+1);choose(0);mine(true)};$("every").onchange=refresh;
 let mr=null,clock=0;
 $("rec").onclick=async()=>{if(mr){mr.stop();return}stop();let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch{say("The browser didn't let me use the microphone. Allow it, or choose a file instead.",true);return}
   const bits=[],t0=Date.now();mr=new MediaRecorder(st);mr.ondataavailable=e=>bits.push(e.data);
-  mr.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());const kind=mr.mimeType;mr=null;$("rec").className="main";$("rec").textContent="Record again";say("Listening to it…");try{songs=[];now=-1;pile();$("title").value="";take(await decode(new Blob(bits,{type:kind})),"your recording")}catch{say("That recording didn't work. Try once more.",true)}};
+  mr.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());const kind=mr.mimeType;mr=null;$("rec").className="main";$("rec").textContent="Record again";say("Listening to it…");try{songs=[];now=-1;pile();$("title").value="";if(take(await decode(new Blob(bits,{type:kind})),"your recording"))mine(true)}catch{say("That recording didn't work. Try once more.",true)}};
   mr.start();$("rec").className="main on";const tell=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tell();clock=setInterval(tell,250)};
 /* ---------- controls ---------- */
 LOOKS.forEach((q,k)=>{const b=document.createElement("button"),n=document.createElement("b"),s=document.createElement("span");n.textContent=q.n;s.textContent=q.say;b.append(document.createElement("canvas"),n,s);b.setAttribute("aria-pressed",k===look);b.onclick=()=>{if(busy)return;look=k;document.querySelectorAll("#looks button").forEach((o,i)=>o.setAttribute("aria-pressed",i===k));refresh()};$("looks").append(b)});
@@ -330,10 +332,17 @@ let dealt=0;$("deal").onclick=async()=>{if(busy||opening)return;const me=++dealt
     const L=LOOKS[k].round?W:760,x=t.getContext("2d");x.fillStyle=r.night?"#000":"#fcfdfc";x.fillRect(0,0,760,W);x.drawImage(draw(k,L,372,r.det/10,"",{pen:+r.pen,night:r.night,zoom:r.zoom,where:r.where}),(760-L)/2,0);
     b.onclick=()=>{if(busy||opening)return;Wl.querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed",o===b));$("det").value=r.det;$("pen").value=[...$("pen").options].find(o=>+o.value===+r.pen).value;$("zoom").value=r.zoom;$("where").value=r.where;$("night").checked=r.night;document.querySelectorAll("#looks button")[k].click();$("feed").scrollIntoView({behavior:"smooth",block:"center"});$("feed").scrollLeft=0}}};
 $("shut").onclick=()=>{dealt++;$("wall").hidden=true;$("shut").hidden=true;$("deal").textContent="Show me twelve ideas"};
-$("luck").onclick=()=>{if(busy||opening)return;const R=n=>Math.floor(Math.random()*n);$("det").value=R(11);$("pen").selectedIndex=R(3);$("zoom").selectedIndex=R(3)?0:R(5);$("where").value=R(101);let k;do k=R(LOOKS.length);while(k===look);document.querySelectorAll("#looks button")[k].click();thumbs()};$("title").oninput=()=>{if(songs[now]){songs[now].t=$("title").value.trim();pile()}soon()};
+$("luck").onclick=()=>{if(busy||opening)return;const R=n=>Math.floor(Math.random()*n);$("det").value=R(11);$("pen").selectedIndex=R(3);$("zoom").selectedIndex=R(3)?0:R(5);$("where").value=R(101);let k;do k=R(LOOKS.length);while(k===look);document.querySelectorAll("#looks button")[k].click();thumbs()};$("title").oninput=()=>{if(songs[now]){songs[now].t=$("title").value.trim();pile();clearTimeout(noting);noting=setTimeout(note,500)}soon()};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
 $("print").onclick=async()=>{refresh();if(await ready()&&await print(img,true))try{shelve(true);say($("say").textContent+" The Frames tab has a frame ready for it.")}catch{}};$("hello").onclick=async()=>await ready()&&print(words("hello, wave",48),false);
 $("save").onclick=()=>{refresh();try{shelve(true)}catch{}const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
-  c.toBlob(async b=>{const f=new File([b],"wave-"+LOOKS[look].n+".png",{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();say("Saved. Print it from Neume Press, under Picture, with soft dots off.")})};
+  c.toBlob(async b=>{const f=new File([b],"wave-"+LOOKS[look].n+".png",{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();say("Saved the picture.")})};
+$("towall").onclick=()=>{if(busy||opening)return;stop();try{localStorage.setItem("wall-from","waves")}catch{}if(parent!==window&&parent.open_)parent.open_("wall");else say("Open this from Neume Press to make posters.",true)};
+/* ---------- it remembers your songs, and shares the one you are using with the other tabs ---------- */
+let noting=0;const note=()=>{if(tab_.own)Sound.keep("waves-now",{id:tab_.id,now,t:songs.map(s=>s.t)})};
+const tab_=Sound.follow({after:$("offers"),busy:()=>busy||opening||!!mr,drop(){Sound.keep("waves");Sound.keep("waves-now")},use(x,n,t){songs=[{n,t,x:shrink(x)}];choose(0)}});
+function mine(all){tab_.mine(snd,songs[now]?songs[now].n:label,songs[now]?songs[now].t:"");if(all)Sound.keep("waves",songs.length?{songs:songs.map(({n,t,x})=>({n,t,x}))}:{label,x:shrink(snd)});note()}
+const awake=(async()=>{const[o,q]=await Promise.all([Sound.read("waves"),Sound.read("waves-now")]);if(o&&!opening&&!mr){if(o.songs&&o.songs.length){songs=o.songs;if(q&&q.t)songs.forEach((s,i)=>{if(q.t[i]!==undefined)s.t=q.t[i]});choose(q&&songs[q.now]?q.now:0)}else if(o.x)take(grow_(o.x),o.label);await tab_.boot(q&&q.id||"kept")}else await tab_.boot(null)})();
+window.arrive=async()=>{await awake;await tab_.sync()};
 $("which").textContent=label;refresh();thumbs();buttons();
 </script></body></html>

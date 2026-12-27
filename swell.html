@@ -23,21 +23,14 @@ a.file{display:flex;justify-content:space-between;gap:16px;align-items:center;mi
 .row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.row button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:600}
 ol{margin:0;padding-left:1.4em;max-width:58ch}li{margin-bottom:8px}
 [hidden]{display:none!important}
+#modes{padding:0 var(--side) 14px;margin:0}#bview[width="1"]{display:none!important}
 </style></head><body>
 <h1>3D Press</h1>
-<p class="lead">The swell, a wave-shaped stand to wind your scroll over.</p>
-<div id="stage"><canvas id="view" tabindex="0" role="img" aria-label="The swell with your zine on it. Drag, or use the arrow keys, to turn it."></canvas></div>
+<p class="lead" id="lead"></p>
+<div class="row" id="modes" role="group" aria-label="What to make"><button value="stand">Scroll stand</button><button value="stamp">Stamp block</button></div>
+<div id="stand"><div id="stage"><canvas id="view" tabindex="0" role="img" aria-label="The swell with your zine on it. Drag, or use the arrow keys, to turn it."></canvas></div>
 <div id="bar"><label>Wind <input type="range" id="wind" min="0" max="1000" value="0"></label><button id="drift">Let it drift</button><span id="say" class="soft" role="status" aria-live="polite">Drag the swell to turn it around.</span></div>
 <main>
-<section id="block" style="background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 26px">
-<h2 style="margin-top:0">Print block</h2><p>Turn a drawing into a block you can ink and press.</p>
-<div class="row"><button id="bshow">Use my drawing</button><label style="border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer">Or a saved picture<input type="file" id="bfile" accept="image/*" hidden></label></div>
-<div class="row"><label>Width <select id="bwide"><option value="50">small, 50 mm</option><option value="80" selected>medium, 80 mm</option><option value="120">large, 120 mm</option></select></label><label>Nozzle <select id="bnoz"><option value="regular" selected>0.4, most things</option><option value="fine">0.2, fine lines</option></select></label></div>
-<canvas id="bview" width="1" height="1" style="display:block;width:100%;max-width:300px;margin:0 auto 10px;background:#fff"></canvas>
-<p id="bsay" role="status" aria-live="polite"></p>
-<div class="row"><button id="bmake">Save block file</button></div>
-<details><summary>How to print it well</summary><p>PLA. Design facing up, as it opens. Layer height 0.12 mm, 100% infill, ironing on “topmost surface”. Sand the face very lightly. The block is already mirrored.</p></details>
-</section>
 <h2>Print it</h2><p>Start with the test curl. A knob's wide foot should click in, turn stiffly and stay where you stop.</p>
 <div class="row" id="grips" role="group" aria-label="Grip"><button value="gentle">Gentle grip</button><button value="medium">Medium grip</button><button value="firm">Firm grip</button></div>
 <div class="files"><a class="file" id="curl" download>Test curl<span>2 g</span></a><a class="file" id="big" download>The swell<span>33 g</span></a><a class="file" href="3d/handles.3mf" download="scroll-handles.3mf">Two scroll handles<span>32 g</span></a></div>
@@ -46,6 +39,17 @@ ol{margin:0;padding-left:1.4em;max-width:58ch}li{margin-bottom:8px}
 <h3>Pick the grip</h3><p>If the test curl felt loose, pick firm. If the knob was hard to press in or turn, pick gentle. Print the test curl again, then print the swell in the grip that felt right.</p>
 <h3>Put your scroll on</h3><ol><li>In the Zine tab, choose Journey scroll, then print it.</li><li>Slide each end of the print through the slit in a handle. Wind it with the art facing out.</li><li>Press both handles into the dips from above, with the paper over the crest.</li><li>Turn a knob, and the art slides by.</li></ol>
 <h3>Good to know</h3><p>Each end needs about 30 mm of blank paper to hold on to. Journey scroll leaves 20 mm, so about 10 mm of art at each end stays tucked in.</p><p>The swell is open, so keep your print out of strong light when you are done.</p><p>This is a first version, and nobody has printed it yet.</p></details>
+</main></div>
+<main id="stamp" hidden>
+<section id="block" style="background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 26px">
+<h2 style="margin-top:0">Stamp block</h2>
+<div class="row"><button id="bshow">Use my drawing</button><label style="border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer">Or a saved picture<input type="file" id="bfile" accept="image/*" hidden></label></div>
+<div class="row"><label>Width <select id="bwide"><option value="50">small, 50 mm</option><option value="80" selected>medium, 80 mm</option><option value="120">large, 120 mm</option></select></label><label>Nozzle <select id="bnoz"><option value="regular" selected>0.4, most things</option><option value="fine">0.2, fine lines</option></select></label></div>
+<canvas id="bview" width="1" height="1" style="display:block;width:100%;max-width:300px;margin:0 auto 10px;background:#fff"></canvas>
+<p id="bsay" role="status" aria-live="polite"></p>
+<div class="row"><button id="bmake">Save block file</button></div>
+<details><summary>How to print it well</summary><p>PLA. Design facing up, as it opens. Layer height 0.12 mm, 100% infill, ironing on “topmost surface”. Sand the face very lightly. The block is already mirrored.</p></details>
+</section>
 </main>
 <script>
 "use strict";
@@ -54,6 +58,12 @@ const $=i=>document.getElementById(i),get=k=>{try{return localStorage.getItem(k)
 let grip=["gentle","medium","firm"].includes(get("swell-grip"))?get("swell-grip"):"medium";
 function files(){const s=grip==="medium"?"":"-"+grip;for(const[i,f]of[["curl","test-curl"],["big","swell"]]){$(i).href=`3d/${f}${s}.3mf`;$(i).download=`${f}-${grip}.3mf`}
   for(const b of $("grips").children)b.setAttribute("aria-pressed",b.value===grip)}
+/* two things live here: the stand for scrolls, and the block for stamping */
+const LEADS={stand:"The swell, a wave-shaped stand to wind your scroll over.",stamp:"Turn a drawing into a block you can ink and press, on paper or cloth."};let mode=get("3d-mode")==="stamp"?"stamp":"stand";
+function modes(){for(const b of $("modes").children)b.setAttribute("aria-pressed",b.value===mode);$("lead").textContent=LEADS[mode];$("stand").hidden=mode!=="stand";$("stamp").hidden=mode!=="stamp"}modes();
+$("modes").onclick=e=>{const b=e.target.closest("button");if(!b||b.value===mode)return;mode=b.value;put("3d-mode",mode);modes();if(mode==="stand")soon();else{still();first()}};
+/* show your drawing right away, so the block is never an empty box */
+const first=()=>{if(mode==="stamp"&&$("bview").width<2&&parent!==window)$("bshow").click()};addEventListener("load",first);
 $("grips").onclick=e=>{const b=e.target.closest("button");if(!b)return;grip=b.value;put("swell-grip",grip);files()};files();
 
 /* the picture. all sizes in mm: x along the paper, y to the back, z up */

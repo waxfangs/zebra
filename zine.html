@@ -53,11 +53,13 @@ dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-c
 .lead{margin:0;padding:6px clamp(16px,4vw,48px) 14px;color:var(--ink)}
 .pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
 select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
+#bar #say{flex:1 1 100%}.fold{margin:0 0 22px;border:1.5px solid var(--line);border-radius:8px;padding:0 14px}.fold summary{min-height:48px;padding:11px 0;font-weight:600;cursor:pointer}.fold summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}.fold[open]{padding-bottom:6px}.offer{margin:0 0 12px}
+@media(max-width:600px){#bar{gap:8px}#bar button{padding:9px 11px;font-size:16px}}
 </style></head><body>
 <header><h1 class="name">Zine</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
-<p class="lead">Melt your voice, songs and loops into one long print, a scroll that opens in your hands, or a little folded booklet.</p>
+<p class="lead">Melt songs, loops and recordings into one long print, a scroll that opens in your hands, or a little folded booklet.</p>
 <div id="top"><div id="feed"><div id="slot"><canvas id="paper" role="img" aria-label="Your issue"></canvas><div id="keys" role="group" aria-label="The pieces of this issue"></div></div></div>
-<div id="bar"><span id="say" role="status" aria-live="polite"></span><button id="undo" disabled>Undo</button><button id="whole">See it whole</button></div></div>
+<div id="bar"><span id="say" role="status" aria-live="polite"></span><button id="print" class="main" disabled>Print</button><button id="save">Save picture</button><button id="towall">Make it a poster</button><button id="whole">See it whole</button><button id="undo" disabled>Undo</button></div></div>
 <main>
 <section id="piece" hidden><h2 id="pname"></h2>
 <h3>Shape</h3><div class="row" id="forms"></div>
@@ -65,7 +67,7 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <div class="row"><label>Length <input type="range" id="len" min="240" max="1100" step="10"></label><label>Line weight <input type="range" id="wt" min="15" max="60" step="1"></label></div>
 <div class="row"><button id="hear1">Hear it</button><button id="up">Earlier</button><button id="dn">Later</button><button id="lock" aria-pressed="false">Lock</button><button id="rm">Take it out</button><button id="done" class="main">Done</button></div></section>
 <section><h2>1. Add sounds</h2>
-<div class="row"><button id="rec" class="main">Record</button><label class="file">Choose songs or loops<input type="file" id="own" multiple accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="hear">Hear the issue</button></div>
+<div class="row"><button id="rec" class="main">Record</button><label class="file">Choose songs or loops<input type="file" id="own" multiple accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="hear">Hear the issue</button></div><div id="offers"></div>
 <label class="soft"><input type="checkbox" id="split" checked style="width:24px;height:24px;accent-color:var(--ink)"> make a new piece at each breath or quiet moment</label></section>
 <section><h2>2. Add words, if you like</h2>
 <label for="words" class="soft" style="display:block">Type or paste a poem or lyrics. Each new line gets its own spot.</label>
@@ -76,17 +78,19 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <h3>Where two sounds meet, they</h3><div class="row" id="joins"></div></section>
 <section><h2>4. Choose how it opens</h2>
 <div class="row" id="rolls"></div><div class="row" id="titlebox" hidden><label>Title for the cover <input type="text" id="title" maxlength="40" autocomplete="off"></label></div><p class="soft" id="rollsay"></p><div class="row"><button id="unroll">Unroll it</button></div></section>
-<section><h2>5. Print</h2>
-<div class="row"><button id="print" class="main" disabled>Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="towall">Make it a poster or banner</button><button id="keepit">Keep this issue</button></div>
-<label class="soft"><input type="checkbox" id="rests" checked style="width:24px;height:24px;accent-color:var(--ink);flex:none"> print in short sections, with rests to keep the printer cool</label>
+<section><h2>5. Keep it</h2>
+<div class="row"><button id="keepit">Keep this issue</button><button id="fresh">Start a new issue</button></div>
 <div id="shelf"></div></section>
-<section><button id="fresh">Start a new issue</button><p class="soft" style="margin-top:12px">Everything stays on this device. Nothing is uploaded.</p></section>
+<section><h2>6. Printer</h2>
+<div class="row"><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label></div>
+<label class="soft"><input type="checkbox" id="rests" checked style="width:24px;height:24px;accent-color:var(--ink);flex:none"> print in short sections, with rests to keep the printer cool</label>
+<p class="soft" style="margin-top:12px">Everything stays on this device. Nothing is uploaded.</p></section>
 </main>
 <dialog id="big" aria-label="The whole issue"><header><h1>The whole issue</h1><button id="shut">Close</button></header><canvas id="page" role="img" aria-label="The whole issue, in rows from left to right"></canvas></dialog>
 <dialog id="scroll" aria-label="The scroll"><header><h1 id="sname">The scroll</h1><button id="sshut">Close</button></header>
 <canvas id="roll" role="img" aria-label="Your issue as a scroll between two handles"></canvas>
 <div class="row" id="sctl"><label>Unroll <input type="range" id="pull" min="0" max="1000" value="0"></label><button id="drift">Let it drift</button></div><p id="show" style="margin:0 var(--side)"></p></dialog>
-<script src="fonts.js"></script>
+<script src="sound.js"></script><script src="fonts.js"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t)),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),sm=t=>{t=cl(t,0,1);return t*t*(3-2*t)},hs=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)},el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
@@ -259,7 +263,7 @@ function tell(t){say((t?t+" ":"")+(P.length?(made.panels?made.panels+" panels, "
 const shot=()=>({P:P.map(p=>({...p,alt:[...p.alt]})),join,roll,poem:{...poem},example});
 const setPoem=q=>{poem={words:"",side:"bottom",face:"plain",title:"",...q};for(const k in poem)if($(k).value!==poem[k])$(k).value=poem[k]};
 function mark(){past.push(shot());if(past.length>40)past.shift()}
-function after(t){panel();marks();show();tell(t);keepNow()}
+function after(t){panel();marks();show();tell(t);keepNow();offers()}
 function change(f,t){if(busy)return;stop();mark();f();after(t)}
 $("undo").onclick=()=>{if(busy||!past.length)return;stop();const o=past.pop();P=o.P;join=o.join;roll=o.roll||"strip";setPoem(o.poem);example=o.example;sel=Math.min(sel,P.length-1);after("Undone.")};
 /* ---------- surprise ---------- */
@@ -288,14 +292,19 @@ const roomFor=()=>MOST-(example?0:P.length);
 async function decode(blob){const b=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer()),n=Math.min(b.length,SR*300),y=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<n;i++)y[i]+=q[i]/b.numberOfChannels}return y}
 let opening=false;
 $("own").onchange=async e=>{const F=[...e.target.files];if(!F.length||opening||busy)return;let left=roomFor();if(left<1){say("This issue is full. Take a piece out, or start a new issue.",true);e.target.value="";return}
-  opening=true;$("rec").disabled=true;const N=[],bad=[];let over=0;for(const[i,f]of F.entries()){const n=f.name.replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,24);if(left<1){over++;continue}say(`Opening ${n}, ${i+1} of ${F.length}…`);await sleep(30);
-    try{const y=trim(await decode(f));if(!y||y.length<SR*.1)throw 0;const got=pieces(y,n,Math.max(1,Math.min(6,Math.floor(left/(F.length-i)))),false);left-=got.length;N.push(...got)}catch{bad.push(n)}}
+  opening=true;$("rec").disabled=true;const N=[],bad=[];let over=0,first=false;for(const[i,f]of F.entries()){const n=f.name.replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,24);if(left<1){over++;continue}say(`Opening ${n}, ${i+1} of ${F.length}…`);await sleep(30);
+    try{const y=trim(await decode(f));if(!y||y.length<SR*.1)throw 0;const got=pieces(y,n,Math.max(1,Math.min(6,Math.floor(left/(F.length-i)))),false);left-=got.length;N.push(...got);if(!first){first=true;took(Sound.share(y,n,n))}}catch{bad.push(n)}}
   e.target.value="";opening=false;$("rec").disabled=false;const no=(bad.length?`I couldn't open ${bad.join(", ")}. `:"")+(over?`There wasn't room for the last ${over}. `:"");if(N.length)bring(N,no+"Tap a stretch of the paper to change it.");else say(no+"Try a WAV, MP3 or M4A.",true)};
 let mr=null,clock=0;
 $("rec").onclick=async()=>{if(mr){mr.stop();return}if(busy||opening)return;if(roomFor()<1){say("This issue is full. Take a piece out, or start a new issue.",true);return}stop();let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch{say("The browser didn't let me use the microphone. Allow it, or choose a file instead.",true);return}
   const bits=[],t0=Date.now();mr=new MediaRecorder(st);const M=mr;M.ondataavailable=e=>bits.push(e.data);
-  M.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());mr=null;$("rec").className="main";$("rec").textContent="Record more";say("Listening to it…");try{const y=trim(await decode(new Blob(bits,{type:M.mimeType})));if(!y||y.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}bring(pieces(y,"voice "+(++voices),Math.min(8,roomFor()),true),"Tap a stretch of the paper to change it.")}catch{say("That recording didn't work. Try once more.",true)}};
-  M.start();$("rec").className="main on";say("Speak, hum, whisper or breathe. Pauses begin new pieces.");const tick=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tick();clock=setInterval(tick,250)};
+  M.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());mr=null;$("rec").className="main";$("rec").textContent="Record more";say("Listening to it…");try{const y=trim(await decode(new Blob(bits,{type:M.mimeType})));if(!y||y.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}took(Sound.share(y,"your recording",""));bring(pieces(y,"recording "+(++voices),Math.min(8,roomFor()),true),"Tap a stretch of the paper to change it.")}catch{say("That recording didn't work. Try once more.",true)}};
+  M.start();$("rec").className="main on";say("Recording. Pauses begin new pieces.");const tick=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tick();clock=setInterval(tick,250)};
+/* the sound you are using in the other tabs, one tap away */
+const took=id=>{try{localStorage.setItem("zine-took",id)}catch{}offers()},had=()=>{try{return localStorage.getItem("zine-took")}catch{return""}};
+const add_=Sound.offer($("offers"),async()=>{const s=await Sound.now();if(!s||busy||opening)return;if(roomFor()<1){say("This issue is full. Take a piece out, or start a new issue.",true);return}bring(pieces(Sound.big(s.x),Sound.short(s.name),Math.max(1,Math.min(6,roomFor())),false),"Tap a stretch of the paper to change it.");took(s.id)});
+async function offers(){const s=await Sound.now();add_.hidden=!s||!s.x||(!example&&had()===s.id);if(s)add_.textContent=`Add “${Sound.short(s.name)}”`}
+window.arrive=async()=>{await awake;await offers()};
 /* ---------- listening ---------- */
 let AC,playing=null;
 function stop(){if(playing){const v=playing;playing=null;for(const s of v)try{s.onended=null;s.stop()}catch{}}$("hear").textContent="Hear the issue";$("hear1").textContent="Hear it"}
@@ -358,5 +367,5 @@ $("print").onclick=async()=>{if(P.length&&!busy){stop();if(await ready())print(i
 function demo(){const x=phrase(SR);voices=0;P=[[0,1.5],[1.5,2.4],[2.5,3.5],[3.4,5.2],[4.4,6.4]].flatMap(([a,b],i)=>pieces(x.slice(a*SR,b*SR),"example "+(i+1),1,false).slice(0,1));example=true;let last="";const r=seeded(1860);for(const p of P){dress(p,r,last);last=p.form}
   const D=["swell","opening","braid","ridge","dune","swell"];P.forEach((p,i)=>{p.form=D[i%6];p.alt=[[],[],[],["bend"],[],["mirror"]][i%6];p.len=520;p.wt=24})}
 addEventListener("resize",()=>{if(img)keys()});
-(async()=>{let o=null;try{o=await Promise.race([box("readonly",s=>s.get("now")),sleep(1500)])}catch{}if(o&&o.P&&o.P.length){load(o);voices=o.voices||0}else demo();panel();marks();show();tell(example?"This is an example. Record something, or choose a song.":"");shelfShow();woke()})();
+(async()=>{let o=null;try{o=await Promise.race([box("readonly",s=>s.get("now")),sleep(1500)])}catch{}if(o&&o.P&&o.P.length){load(o);voices=o.voices||0}else demo();panel();marks();show();tell(example?"This is an example. Record something, or choose a song.":"");shelfShow();woke();offers()})();
 </script></body></html>

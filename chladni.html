@@ -59,14 +59,17 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 #top{position:static}
 #hz{width:min(100%,520px)}
 #paper.whole{width:auto;max-width:100%;max-height:calc(52vh - 28px)}
+#bar #say{flex:1 1 100%}.fold{margin:0 0 22px;border:1.5px solid var(--line);border-radius:8px;padding:0 14px}.fold summary{min-height:48px;padding:11px 0;font-weight:600;cursor:pointer}.fold summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}.fold[open]{padding-bottom:6px}.offer{margin:0 0 12px}
+@media(max-width:600px){#bar{gap:8px}#bar button{padding:9px 11px;font-size:16px}}
 </style></head><body>
 <header><h1 class="name">Chladni</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
 <p class="lead">Sand on a metal plate, shaken by your sound. It gathers where the plate stays still.</p>
 <div id="top"><div id="feed"><canvas id="paper" width="384" height="384" role="img" aria-label="Sand figure"></canvas></div>
-<div id="bar"><span id="say" role="status" aria-live="polite">Waking the plate…</span><button id="shake">Shake</button><button id="print" class="main" disabled>Print</button><button id="save">Save picture</button><button id="towall">Make it a poster or banner</button></div></div>
+<div id="bar"><span id="say" role="status" aria-live="polite">Waking the plate…</span><button id="print" class="main" disabled>Print</button><button id="save">Save picture</button><button id="towall">Make it a poster</button><button id="shake">Shake</button></div></div>
 <main>
 <section><h2>1. Your sound</h2>
-<div class="row"><button id="rec" class="main">Record</button><label class="file">Choose a song<input type="file" id="own" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="hear">Hear my sound</button></div>
+<div class="row"><button id="rec" class="main">Record</button><label class="file">Choose a song<input type="file" id="own" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="hear">Hear my sound</button><button id="back_" hidden>Go back to my sound</button></div>
+<p class="soft" id="which"></p>
 <p class="soft">Or turn the tone by hand, like sweeping a real plate:</p>
 <div class="row"><input type="range" id="hz" min="0" max="1000" value="560" aria-label="tone"><span id="hzsay"></span></div>
 <div class="row"><button id="hum">Sound the tone</button><button id="sing">Next singing spot</button></div></section>
@@ -81,10 +84,12 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <section><h2>4. The sand</h2>
 <div class="row"><label>Amount <input type="range" id="amt" min="3000" max="20000" step="500" value="9000"></label><label>Grain <select id="grain"><option value="1">fine</option><option value="2" selected>medium</option><option value="3">coarse</option></select></label></div>
 <div class="row"><label><input type="checkbox" id="edge" checked> show the plate's edge</label><label><input type="checkbox" id="names" checked> write the pitch underneath</label><label><input type="checkbox" id="night"> pale sand on a dark plate</label></div>
+</section>
+<section><h2>5. Printer</h2>
 <div class="row"><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><label><input type="checkbox" id="rests" checked> rest while printing</label></div>
 <p class="soft">Figures are worked out for a thin aluminium plate. A real one has its own dents and bolts, so it will differ a little. Everything stays on this device.</p></section>
 </main>
-<script src="plate.js"></script>
+<script src="sound.js"></script><script src="plate.js"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t)),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
@@ -168,7 +173,7 @@ async function sections(im){let a=0;for(const b of $("rests").checked?cuts(im):[
     if(b<im.h){await pause(h/PACE*1000-(Date.now()-t));resting="Resting, so the printer stays cool.";await pause(REST)}}}
 
 /* ---------- choices ---------- */
-let make="one",shape="square",play="bow",seed=0,sound=null,tones=null,manual=true,token=0;
+let make="one",shape="square",play="bow",seed=0,sound=null,called="",tones=null,manual=true,token=0;
 const MAKES={one:["One figure","The strongest pitches of the whole sound, as one figure."],row:["A row of figures","The sound is cut into moments. Each gets its own true figure."],melt:["Melting scroll","One long bed of sand that shifts as the sound moves. This one is art more than physics, since no real plate is that long."]};
 const PLAYS={bow:["Bowed at the edge","The middle is held and the rim is bowed, as Chladni did it. Most variety."],mid:["Driven from the middle","Like a speaker or exciter under the centre. A round plate makes only rings this way."]};
 function choices(box,map,get,set){const b=$(box);b.textContent="";for(const k in map){const e=el("button",Array.isArray(map[k])?map[k][0]:map[k]);e.setAttribute("aria-pressed",get()===k);e.onclick=()=>{set(k);choices(box,map,get,set);words();build()};b.append(e)}}
@@ -207,7 +212,7 @@ const now=()=>new Promise(r=>setTimeout(r,0));
 const handHz=()=>55*Math.pow(2000/55,$("hz").value/1000);
 function slices(n){if(!manual&&sound){return Plate.listen(sound,SR,n,+$("voices").value).map(l=>l.map(t=>({f:nearest(t.f),a:t.a})))}
   const f=handHz();if(n===1)return[[{f:nearest(f),a:1}]];const S=singers().map(s=>s.f);let i=S.findIndex(v=>v>=nearest(f)-.01);return Array.from({length:n},(_,k)=>[{f:S[(i+k)%S.length],a:1}])}
-async function build(){const me=++token;finished=null;$("print").disabled=true;if(!Plate.ready(shape)){say("Waking the plate…");await sleep(40)}
+async function build(){const me=++token;finished=null;$("which").textContent=sound&&!manual?`Shaken by ${called}.`:sound?`Shaken by the tone below, not your sound.`:"Shaken by the tone below, until you add a sound.";$("back_").hidden=!sound||!manual;$("print").disabled=true;if(!Plate.ready(shape)){say("Waking the plate…");await sleep(40)}
   const n=make==="one"?1:+$("len").value,L=slices(n),amount=+$("amt").value,r=rnd(seed*31+11),c=$("paper"),names=$("names").checked;say("Shaking the sand…");await now();if(me!==token)return;
   if(make==="melt"){const H=n*W,g=sheet(H),F=L.map(fieldFor),h=n,s=sprinkle(amount*n,r,h);
     const mirror=v=>{const t=((v+1)%4+4)%4;return t<=2?t-1:3-t};
@@ -229,11 +234,12 @@ $("hz").oninput=()=>{manual=true;showHz();soon()};
 $("hum").onclick=()=>{if(osc){hush();return}hush();const a=audio();osc=a.createOscillator();gain=a.createGain();gain.gain.value=.08;osc.connect(gain).connect(a.destination);osc.frequency.value=handHz();osc.start();$("hum").textContent="Stop the tone"};
 $("sing").onclick=()=>{const S=singers().map(s=>s.f),f=handHz(),n=S.find(v=>v>f*1.01&&v<=2000)||S[0];$("hz").value=Math.round(1000*Math.log(n/55)/Math.log(2000/55));manual=true;showHz();soon()};
 /* ---------- your sound ---------- */
-function take(x){let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m<.003){say("That was too quiet to move any sand.",true);return}sound=x.map(v=>v/m);manual=false;build()}
-async function read(blob){say("Listening…");try{const a=await audio().decodeAudioData(await blob.arrayBuffer()),n=Math.min(Math.floor(a.duration*SR),SR*600),o=new OfflineAudioContext(1,n,SR),s=o.createBufferSource();s.buffer=a;s.connect(o.destination);s.start();take((await o.startRendering()).getChannelData(0).slice())}catch{say("I couldn't read that file. Try a WAV or MP3.",true)}}
+function take(x,n,own){let m=0;for(const v of x)m=Math.max(m,Math.abs(v));if(m<.003){say("That was too quiet to move any sand.",true);return}sound=x.map(v=>v/m);called=n;manual=false;if(own)Sound.keep("chladni",{id:tab_.mine(sound,n,own),name:n,x:Sound.small(sound)});return build()}
+const tab_=Sound.follow({after:$("which"),busy:()=>busy||!!mr,drop(){Sound.keep("chladni")},use(x,n){take(x,n)}});
+async function read(blob,n,t){say("Listening…");try{const a=await audio().decodeAudioData(await blob.arrayBuffer()),n=Math.min(Math.floor(a.duration*SR),SR*600),o=new OfflineAudioContext(1,n,SR),s=o.createBufferSource();s.buffer=a;s.connect(o.destination);s.start();take((await o.startRendering()).getChannelData(0).slice(),n,t||" ")}catch{say("I couldn't read that file. Try a WAV or MP3.",true)}}
 let mr=null;
-$("rec").onclick=async()=>{if(mr){mr.stop();return}hush();try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),bits=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>bits.push(e.data);mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());mr=null;$("rec").textContent="Record";$("rec").classList.remove("on");read(new Blob(bits))};mr.start();$("rec").textContent="Stop";$("rec").classList.add("on");say("Recording. Hum, sing or play.")}catch{say("I couldn't use the microphone. Check that this page is allowed to.",true)}};
-$("own").onchange=e=>{const f=e.target.files[0];if(f)read(f);e.target.value=""};
+$("rec").onclick=async()=>{if(mr){mr.stop();return}hush();try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),bits=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>bits.push(e.data);mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());mr=null;$("rec").textContent="Record";$("rec").classList.remove("on");read(new Blob(bits),"your recording","")};mr.start();$("rec").textContent="Stop";$("rec").classList.add("on");say("Recording. Play a note, or let something ring.")}catch{say("I couldn't use the microphone. Check that this page is allowed to.",true)}};
+$("own").onchange=e=>{const f=e.target.files[0];if(f){const n=f.name.replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,40);read(f,n,n)}e.target.value=""};
 $("hear").onclick=()=>{if(player){hush();return}if(!sound){say("Record or choose a sound first.");return}hush();const a=audio(),b=a.createBuffer(1,sound.length,SR);b.getChannelData(0).set(sound);player=a.createBufferSource();player.buffer=b;player.connect(a.destination);player.onended=()=>{player=null;$("hear").textContent="Hear my sound"};player.start();$("hear").textContent="Stop"};
 /* ---------- out ---------- */
 $("shake").onclick=()=>{seed++;build()};
@@ -242,11 +248,13 @@ $("print").onclick=async()=>{if(!finished||!await ready())return;const im=pack()
   if($("night").checked){ /* big dark areas are hard on the printer, so lift every third dot */ for(let y=0;y<im.h;y++)for(let i=0;i<48;i++)im.b[y*48+i]&=[0xDB,0x6D,0xB6][y%3]}
   await print(im)};
 $("towall").onclick=()=>{try{localStorage.setItem("wall-from","chladni")}catch{}if(!busy&&parent!==window&&parent.open_)parent.open_("wall")};
-window.poster=async()=>{for(let i=0;i<300&&!finished;i++)await sleep(100);return{name:"chladni",im:finished&&pack(),unit:make==="melt"?0:W+($("names").checked?36:0),empty:!finished}};
+$("back_").onclick=()=>{manual=false;build()};
+window.arrive=async()=>{await awake;await tab_.sync()};
+window.poster=async()=>{await arrive();for(let i=0;i<300&&!finished;i++)await sleep(100);return{name:"chladni",im:finished&&pack(),unit:make==="melt"?0:W+($("names").checked?36:0),empty:!finished}};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
 $("save").onclick=()=>{if(!finished)return;finished.toBlob(async b=>{const f=new File([b],"chladni.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/.test(navigator.userAgent)){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}const a=el("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})};
 for(const i of["len","size","voices","amt","grain","edge","names","night"])$(i).onchange=()=>{showHz();build()};
 choices("makes",MAKES,()=>make,k=>make=k);choices("shapes",{square:"Square plate",round:"Round plate"},()=>shape,k=>shape=k);choices("plays",PLAYS,()=>play,k=>play=k);words();buttons();
 window.look=()=>{};
-setTimeout(()=>{showHz();build()},60);
+const awake=(async()=>{const o=await Sound.read("chladni");await sleep(60);showHz();if(o&&o.x)take(Sound.big(o.x),o.name);await tab_.boot(o&&o.x?o.id:null);if(!sound)build()})();
 </script></body></html>

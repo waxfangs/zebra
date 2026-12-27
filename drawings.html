@@ -55,11 +55,13 @@ dialog header{position:sticky;top:0;background:var(--ink)}dialog button{border-c
 select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
 .sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin:0 0 14px}.sizes button{text-align:left;padding:9px 12px}.sizes b,.sizes span{display:block}.sizes span{font-size:15px;line-height:1.25;opacity:.8}.chips button{padding:9px 14px}.num{font:inherit;width:6em;padding:8px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}
 .tick{width:24px;height:24px;accent-color:var(--ink);flex:none}#paper{width:min(100%,300px);height:auto!important;max-height:none;margin:0 auto;display:block}#slot{width:100%;max-height:52vh;overflow:auto}#six{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:0 0 12px}#six[hidden]{display:none}#six button{padding:5px}#six canvas{width:100%;height:auto;display:block}#six span{display:block;font-size:15px}
+#bar #say{flex:1 1 100%}.fold{margin:0 0 22px;border:1.5px solid var(--line);border-radius:8px;padding:0 14px}.fold summary{min-height:48px;padding:11px 0;font-weight:600;cursor:pointer}.fold summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}.fold[open]{padding-bottom:6px}.offer{margin:0 0 12px}
+@media(max-width:600px){#bar{gap:8px}#bar button{padding:9px 11px;font-size:16px}}
 </style></head><body>
 <header><h1 class="name">Drawings</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
 <p class="lead">Give it a sound, and it grows a picture out of it.</p>
 <div id="top"><div id="feed"><div id="slot"><canvas id="paper" role="img" aria-label="A drawing made from your sound" style="cursor:default"></canvas></div></div>
-<div id="bar"><span id="say" role="status" aria-live="polite"></span></div></div>
+<div id="bar"><span id="say" role="status" aria-live="polite"></span><button id="print" class="main">Print</button><button id="save">Save picture</button><button id="towall">Make it a poster</button></div></div>
 <main>
 <section><h2>1. Your sound</h2>
 <div class="row"><button id="rec" class="main">Record</button><label class="pickfile">Choose a song or loop<input type="file" id="own" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.aif,.aiff,.flac,.caf,.ogg"></label><button id="play">Hear it</button></div>
@@ -72,15 +74,17 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <h3>Sacred shapes and sky</h3><div class="row chips" id="sky"></div>
 <h3>Made of</h3><div class="row chips" id="mades"></div>
 <h3>Paper</h3><div class="row chips" id="sizes"></div>
+<details class="fold"><summary>Fine-tune</summary>
 <div class="row"><label>How much is in it <input type="range" id="busy_" min="10" max="100" step="5"></label><label>How melted <input type="range" id="melt" min="0" max="100" step="5"></label></div>
 <div class="row"><label><input type="checkbox" id="tune" class="tick"> Let pitch shape it</label></div>
 <p class="soft">High and low sounds change how many petals, rings and rays there are. Works on the sacred shapes (not Metatron or Solids), Waves and Spiral.</p>
-<div class="row"><label><input type="checkbox" id="night" class="tick"> white on black</label><label><input type="checkbox" id="frame" class="tick"> a thin frame</label></div></section>
-<section><h2>3. Keep it</h2>
-<div class="row"><button id="print" class="main">Print</button><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label><button id="save">Save picture</button><button id="towall">Make it a poster</button></div>
+<div class="row"><label><input type="checkbox" id="night" class="tick"> white on black</label><label><input type="checkbox" id="frame" class="tick"> a thin frame</label></div></details></section>
+<section><h2>3. Printer</h2>
+<div class="row"><label>Darkness <select id="dark"><option value="0">light</option><option value="1" selected>medium</option><option value="2">dark</option></select></label></div>
 <label class="soft"><input type="checkbox" id="rests" checked class="tick"> print in short sections, with rests to keep the printer cool</label>
 <p class="soft">Everything stays on this device. Nothing is uploaded.</p></section>
 </main>
+<script src="sound.js"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i),W=384,SR=24000,sleep=t=>new Promise(r=>setTimeout(r,t)),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),sm=t=>{t=cl(t,0,1);return t*t*(3-2*t)},hs=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)},el=(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e};
@@ -174,10 +178,10 @@ function listen(x){const k=x.length/COLS,e=new Float32Array(COLS),z=new Float32A
 const at=(a,t)=>{const p=cl(t,0,1)*(COLS-1),i=Math.min(COLS-2,p|0),f=p-i;return a[i]*(1-f)+a[i+1]*f};
 let mr=null,opening=false,clock=0,AC,now=null;
 async function decode(blob){const b=await new OfflineAudioContext(1,1,SR).decodeAudioData(await blob.arrayBuffer()),n=Math.min(b.length,SR*300),y=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const q=b.getChannelData(c);for(let i=0;i<n;i++)y[i]+=q[i]/b.numberOfChannels}return y}
-$("own").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||opening||busy)return;opening=true;const n=f.name.replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,40);say(`Opening ${n}…`);await sleep(30);try{const y=trim(await decode(f));if(!y||y.length<SR*.1)throw 0;use(y,n);show();keepNow(true)}catch{say(`I couldn't open ${n}. Try a WAV, MP3 or M4A.`,true)}opening=false};
+$("own").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||opening||busy)return;opening=true;const n=f.name.replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,40);say(`Opening ${n}…`);await sleep(30);try{const y=trim(await decode(f));if(!y||y.length<SR*.1)throw 0;use(y,n);tab_.mine(y,n,n);show();keepNow(true)}catch{say(`I couldn't open ${n}. Try a WAV, MP3 or M4A.`,true)}opening=false};
 $("rec").onclick=async()=>{if(mr){mr.stop();return}if(busy||opening)return;stop();let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch{say("The browser didn't let me use the microphone. Allow it, or choose a file instead.",true);return}
   const bits=[],t0=Date.now(),M=mr=new MediaRecorder(st);M.ondataavailable=e=>bits.push(e.data);
-  M.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());mr=null;$("rec").className="main";$("rec").textContent="Record again";say("Listening to it…");try{const y=trim(await decode(new Blob(bits,{type:M.mimeType})));if(!y||y.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}use(y,"your voice");show();keepNow(true)}catch{say("That recording didn't work. Try once more.",true)}};
+  M.onstop=async()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());mr=null;$("rec").className="main";$("rec").textContent="Record again";say("Listening to it…");try{const y=trim(await decode(new Blob(bits,{type:M.mimeType})));if(!y||y.length<SR*.1){say("I couldn't hear anything in that. Try again a bit louder.",true);return}use(y,"your recording");tab_.mine(y,name,"");show();keepNow(true)}catch{say("That recording didn't work. Try once more.",true)}};
   M.start();$("rec").className="main on";say("Listening. Make any sound you like.");const tick=()=>{const s=(Date.now()-t0)/1000;$("rec").textContent=`Stop, ${s.toFixed(0)}s`;if(s>=120&&mr)mr.stop()};tick();clock=setInterval(tick,250)};
 function stop(){if(now){const n=now;now=null;try{n.onended=null;n.stop()}catch{}}$("play").textContent="Hear it"}
 $("play").onclick=async()=>{if(now)return stop();AC=AC||new AudioContext();await AC.resume();const b=AC.createBuffer(1,snd.length,SR);b.copyToChannel(snd,0);const s=now=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.value=.8;s.connect(g);g.connect(AC.destination);s.onended=stop;s.start();$("play").textContent="Stop"};
@@ -285,11 +289,13 @@ $("towall").onclick=()=>{if(busy)return;keepNow();try{localStorage.setItem("wall
 /* ---------- it remembers, on this device only ---------- */
 const DB=new Promise(r=>{try{const q=indexedDB.open("neume-drawings",1);q.onupgradeneeded=()=>q.result.createObjectStore("box");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const box=async(m,f)=>{const d=await DB;if(!d)throw 0;return new Promise((r,j)=>{const t=d.transaction("box",m),q=f(t.objectStore("box"));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)})};
-function keepNow(sound){box("readwrite",s=>{if(sound)s.put({name,x:Int16Array.from(snd,v=>cl(v,-1,1)*32000)},"sound");return s.put(now_(),"now")}).catch(()=>{})}
+function keepNow(sound){box("readwrite",s=>{if(sound)s.put({name,id:tab_.id,x:Int16Array.from(snd,v=>cl(v,-1,1)*32000)},"sound");return s.put(now_(),"now")}).catch(()=>{})}
 /* Wall borrows the drawing and draws it again, sharp, to fill the page. a wide page gets several side by side */
 let woke;const awake=new Promise(r=>woke=r);
-window.blockArt=async px=>{await awake;const s=now_(),H=SHEETS[s.size][1],k=px/384,[c,g]=cv(px,Math.round(H*k));g.scale(k,k);ink(g,H,{...s,made:"lines",night:false});return c};
-window.poster=async()=>{await awake;const s=now_();return{name:"drawing-"+s.kind,empty:false,draw(g,w,h,colour){const H=SHEETS[s.size][1],n=Math.max(1,Math.min(6,Math.round(w/h/(384/H)))),k=Math.min(w/(n*400-16),h/H);g.save();g.translate((w-k*(n*400-16))/2,(h-k*H)/2);g.scale(k,k);g.strokeStyle=colour;for(let i=0;i<n;i++){ink(g,H,{...s,seed:s.seed+i*101,night:false});g.translate(400,0)}g.restore()}}};
+window.blockArt=async px=>{await arrive();const s=now_(),H=SHEETS[s.size][1],k=px/384,[c,g]=cv(px,Math.round(H*k));g.scale(k,k);ink(g,H,{...s,made:"lines",night:false});return c};
+window.arrive=async()=>{await awake;await tab_.sync()};
+const tab_=Sound.follow({after:$("which"),busy:()=>busy||opening||!!mr,drop(){box("readwrite",s=>s.delete("sound")).catch(()=>{})},use(x,n){use(x,n);if(img)show()}});
+window.poster=async()=>{await arrive();const s=now_();return{name:"drawing-"+s.kind,empty:false,draw(g,w,h,colour){const H=SHEETS[s.size][1],n=Math.max(1,Math.min(6,Math.round(w/h/(384/H)))),k=Math.min(w/(n*400-16),h/H);g.save();g.translate((w-k*(n*400-16))/2,(h-k*H)/2);g.scale(k,k);g.strokeStyle=colour;for(let i=0;i<n;i++){ink(g,H,{...s,seed:s.seed+i*101,night:false});g.translate(400,0)}g.restore()}}};
 (async()=>{put({seed:fresh(),kind:"score",made:"grains",size:"square",busy:60,melt:25,night:false,frame:true});let o=null,s=null;try{o=await Promise.race([box("readonly",b=>b.get("now")),sleep(1500)]);s=await Promise.race([box("readonly",b=>b.get("sound")),sleep(3000)])}catch{}
-  if(o){if(!DRAW[o.kind])o.kind="score";put(o)}if(s)use(Float32Array.from(s.x,v=>v/32000),s.name);else use(trim(phrase(SR)),"");was=now_();show();woke()})();
+  if(o){if(!DRAW[o.kind])o.kind="score";put(o)}if(s)use(Float32Array.from(s.x,v=>v/32000),s.name);else use(trim(phrase(SR)),"");await tab_.boot(s?s.id||"kept":null);was=now_();show();woke()})();
 </script></body></html>
