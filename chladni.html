@@ -243,14 +243,25 @@ $("own").onchange=e=>{const f=e.target.files[0];if(f){const n=f.name.replace(/\.
 $("hear").onclick=()=>{if(player){hush();return}if(!sound){say("Record or choose a sound first.");return}hush();const a=audio(),b=a.createBuffer(1,sound.length,SR);b.getChannelData(0).set(sound);player=a.createBufferSource();player.buffer=b;player.connect(a.destination);player.onended=()=>{player=null;$("hear").textContent="Hear my sound"};player.start();$("hear").textContent="Stop"};
 /* ---------- out ---------- */
 $("shake").onclick=()=>{seed++;build()};
-const pack=()=>{const[c,g]=cv(W,finished.height);g.drawImage(finished,0,0);const d=g.getImageData(0,0,W,c.height).data,im=blank(c.height);for(let y=0;y<c.height;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4]<128)im.b[y*48+(x>>3)]|=128>>(x&7);return im};
+const pack=(from=finished)=>{const[c,g]=cv(W,from.height);g.drawImage(from,0,0);const d=g.getImageData(0,0,W,c.height).data,im=blank(c.height);for(let y=0;y<c.height;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4]<128)im.b[y*48+(x>>3)]|=128>>(x&7);return im};
 $("print").onclick=async()=>{if(!finished||!await ready())return;const im=pack();
   if($("night").checked){ /* big dark areas are hard on the printer, so lift every third dot */ for(let y=0;y<im.h;y++)for(let i=0;i<48;i++)im.b[y*48+i]&=[0xDB,0x6D,0xB6][y%3]}
   await print(im)};
 $("towall").onclick=()=>{try{localStorage.setItem("wall-from","chladni")}catch{}if(!busy&&parent!==window&&parent.open_)parent.open_("wall")};
 $("back_").onclick=()=>{manual=false;build()};
 window.arrive=async()=>{await awake;await tab_.sync()};
-window.poster=async()=>{await arrive();for(let i=0;i<300&&!finished;i++)await sleep(100);return{name:"chladni",im:finished&&pack(),unit:make==="melt"?0:W+($("names").checked?36:0),empty:!finished}};
+/* for two inks: the two strongest pitches of each moment, shaken apart on the same plate. the lower one comes first */
+async function apart(){const n=make==="one"?1:+$("len").value,names=$("names").checked,amount=+$("amt").value,tall=make==="melt"?W:W+(names?36:0),
+  L=Plate.listen(sound,SR,n,6).map(l=>{const t=l.map(t=>({f:nearest(t.f),a:1,p:t.a})).sort((a,b)=>b.p-a.p),a=t[0],b=t.find(q=>q.f>a.f*1.12||q.f<a.f/1.12);return b?[a,b].sort((x,y)=>x.f-y.f):[a,null]}),out=[];
+  for(const k of[0,1]){const[C,g]=cv(W,n*tall);g.fillStyle="#fff";g.fillRect(0,0,W,n*tall);g.fillStyle=g.strokeStyle="#000";
+    if(make==="melt"){const F=L.map(q=>fieldFor([q[k]||q[0]])),s=sprinkle(amount*n,rnd(seed*31+11+k*977),n),mirror=v=>{const t=((v+1)%4+4)%4;return t<=2?t-1:3-t},amp=(x,y)=>{const p=cl((y+1)/2-.5,0,n-1),i=Math.min(n-2,p|0),w=cl((p-i-.2)/.6,0,1),m=mirror(y);return F[i](x,m)*(1-w)+F[i+1](x,m)*w};
+      for(let q=0;q<12;q++){hop(s,amp,45,1-q/16,n);await now()}dots(g,s,M);if($("edge").checked){g.fillRect(2,0,3,n*W);g.fillRect(W-5,0,3,n*W)}}
+    else for(let j=0;j<n;j++){const t=L[j][k],y=j*tall;if(!t)continue;const s=sprinkle(amount,rnd(seed*31+11+j+k*977),1),amp=fieldFor([t]);for(let q=0;q<4;q++){hop(s,amp,220,1-q/6,1);await now()}rim(g,y);dots(g,s,y+M);
+      if(names){g.font='600 21px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif';g.textAlign="center";g.fillText(said([t]),W*(L[j][1]?k?.74:.26:.5),y+W+22,W/2-14)}}
+    out.push(pack(C))}
+  return out}
+window.poster=async()=>{await arrive();for(let i=0;i<300&&!finished;i++)await sleep(100);const one=make==="one",long=make==="melt",mine=!!sound&&!manual&&!$("night").checked,n=+$("len").value;
+  return{name:"chladni",im:finished&&pack(),unit:long?0:W+($("names").checked?36:0),empty:!finished,two:(mine?"s":"")+(one?"":"t")+"f",layers:mine?apart:null,at:long?Array.from({length:n},(_,i)=>[i*W,W,i]):null,tell:{s:"The lower of your sound's two strongest pitches in the first ink, the higher one in the second, on the same plate.",t:long?"The two inks swap as the sand moves along.":"The two inks swap from one figure to the next."}}};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
 $("save").onclick=()=>{if(!finished)return;finished.toBlob(async b=>{const f=new File([b],"chladni.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/.test(navigator.userAgent)){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}const a=el("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})};
 for(const i of["len","size","voices","amt","grain","edge","names","night"])$(i).onchange=()=>{showHz();build()};

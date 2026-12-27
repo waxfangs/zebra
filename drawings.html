@@ -253,7 +253,7 @@ Object.assign(DRAW,{
 /* turn strokes into ink: grains of sand, rows of dots, or plain lines. melt pulls them downward in drips */
 function ink(g,H,s){TU=s.tune?pitches():null;const r=dice(s.seed+7),strokes=[],n=noise(dice(s.seed+13)),M=(s.melt??25)/100;DRAW[s.kind](H,dice(s.seed),s.busy/100,(p,w)=>{if(M){const q=[];for(let i=0;i<p.length;i+=2){const x=p[i],y=p[i+1],drip=Math.pow(cl((n(x/17,y/160)-.4)*2.4,0,1),2);q.push(cl(x+(n(x/60+4,y/34)-.5)*34*M,4,380),cl(y+drip*M*110+(n(x/45,y/60+9)-.5)*30*M,4,H-4))}p=q}strokes.push([p,w])});g.lineCap=g.lineJoin="round";
   const dot=(x,y,d)=>{g.lineWidth=d;g.beginPath();g.moveTo(x,y);g.lineTo(x+.02,y);g.stroke()};
-  for(const[p,w]of strokes){if(s.made==="lines"){g.lineWidth=cl(1.1+w*.5,1.4,4);g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();continue}
+  let mark=0;for(const[p,w]of strokes){if(s.paint)g.strokeStyle=s.paint(mark++);if(s.made==="lines"){g.lineWidth=cl(1.1+w*.5,1.4,4);g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();continue}
     const grain=s.made==="grains",step=grain?1.9/cl(.5+w*.45,.6,1.7):5.5;let left=0;for(let i=2;i<p.length;i+=2){const x0=p[i-2],y0=p[i-1],dx=p[i]-x0,dy=p[i+1]-y0,d=Math.hypot(dx,dy);let t=left;for(;t<d;t+=step){const x=x0+dx*t/d,y=y0+dy*t/d;
           if(grain){const j=(r()-.5)*(r()-.5)*(4+w*3.2);dot(x+(r()-.5)*1.6-dy/d*j,y+(r()-.5)*1.6+dx/d*j,1.4+r()*.9)}else dot(x,y,cl(1.6+w*1.1,2,5))}left=t-d}
     if(p.length===4&&Math.hypot(p[2]-p[0],p[3]-p[1])<2)dot(p[0],p[1],cl(w*1.6,2,9))}
@@ -295,7 +295,9 @@ let woke;const awake=new Promise(r=>woke=r);
 window.blockArt=async px=>{await arrive();const s=now_(),H=SHEETS[s.size][1],k=px/384,[c,g]=cv(px,Math.round(H*k));g.scale(k,k);ink(g,H,{...s,made:"lines",night:false});return c};
 window.arrive=async()=>{await awake;await tab_.sync()};
 const tab_=Sound.follow({after:$("which"),busy:()=>busy||opening||!!mr,drop(){box("readwrite",s=>s.delete("sound")).catch(()=>{})},use(x,n){use(x,n);if(img)show()}});
-window.poster=async()=>{await arrive();const s=now_();return{name:"drawing-"+s.kind,empty:false,draw(g,w,h,colour){const H=SHEETS[s.size][1],n=Math.max(1,Math.min(6,Math.round(w/h/(384/H)))),k=Math.min(w/(n*400-16),h/H);g.save();g.translate((w-k*(n*400-16))/2,(h-k*H)/2);g.scale(k,k);g.strokeStyle=colour;for(let i=0;i<n;i++){ink(g,H,{...s,seed:s.seed+i*101,night:false});g.translate(400,0)}g.restore()}}};
+/* taking turns doesn't suit these: the first two are so full of marks they only turn to gray, the others are one long line */
+const DENSE=["ripples","cells","orbits","spiral"];
+window.poster=async()=>{await arrive();const s=now_();return{name:"drawing-"+s.kind,empty:false,two:DENSE.includes(s.kind)?"f":"tf",tell:{t:"The two inks swap from one mark to the next."},draw(g,w,h,colour,_,duo){const H=SHEETS[s.size][1],n=Math.max(1,Math.min(6,Math.round(w/h/(384/H)))),k=Math.min(w/(n*400-16),h/H);g.save();g.translate((w-k*(n*400-16))/2,(h-k*H)/2);g.scale(k,k);g.strokeStyle=colour;for(let i=0;i<n;i++){let paint;if(duo&&duo.how==="t")paint=j=>j%2?duo.ink2:colour;if(duo&&duo.how==="f"){const f=g.createLinearGradient(-400*i,0,n*400-16-400*i,0);f.addColorStop(0,colour);f.addColorStop(1,duo.ink2);paint=()=>f}ink(g,H,{...s,seed:s.seed+i*101,night:false,paint});g.translate(400,0)}g.restore()}}};
 (async()=>{put({seed:fresh(),kind:"score",made:"grains",size:"square",busy:60,melt:25,night:false,frame:true});let o=null,s=null;try{o=await Promise.race([box("readonly",b=>b.get("now")),sleep(1500)]);s=await Promise.race([box("readonly",b=>b.get("sound")),sleep(3000)])}catch{}
   if(o){if(!DRAW[o.kind])o.kind="score";put(o)}if(s)use(Float32Array.from(s.x,v=>v/32000),s.name);else use(trim(phrase(SR)),"");await tab_.boot(s?s.id||"kept":null);was=now_();show();woke()})();
 </script></body></html>

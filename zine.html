@@ -360,7 +360,7 @@ $("keepit").onclick=async()=>{if(busy)return;if(example){say("Add a sound of you
 $("save").onclick=()=>{const[c,x]=cv(W,img.h),o=x.createImageData(W,img.h),p=new Uint32Array(o.data.buffer);for(let i=0;i<p.length;i++)p[i]=img.b[(i/W|0)*48+((i%W)>>3)]&(128>>(i%W&7))?0xff000000:0xffffffff;x.putImageData(o,0,0);
   c.toBlob(async b=>{const f=new File([b],"zine.png",{type:"image/png"});if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}const a=el("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say("Saved the picture.")})};
 $("towall").onclick=()=>{try{localStorage.setItem("wall-from","zine")}catch{}if(!busy&&parent!==window&&parent.open_)parent.open_("wall")};
-let woke;const awake=new Promise(r=>woke=r);window.poster=async()=>{await awake;return{name:"zine",im:img,empty:!P.length}};window.look=()=>{if(img)keys()};
+let woke;const awake=new Promise(r=>woke=r);window.poster=async()=>{await awake;const A=made.at.map(([x,l],i)=>[x,l,i]),at=roll==="breath"?[...A.map(([x,l,i])=>[2*made.mid-x-l,l,i]),...A]:A;return{name:"zine",im:img,empty:!P.length,at,two:P.length>1?"tf":"f",tell:{t:"The two inks swap from one sound to the next."}}};window.look=()=>{if(img)keys()};
 $("connect").onclick=()=>connect(false);$("all").onclick=()=>connect(true);
 $("print").onclick=async()=>{if(P.length&&!busy){stop();if(await ready())print(img,true)}};
 /* an example, so the page is never empty */
