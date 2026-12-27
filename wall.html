@@ -25,6 +25,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink)}input[type=c
 .lead{margin:0;padding:14px clamp(16px,4vw,48px);color:var(--ink)}
 .pickfile{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:6px;padding:9px 16px;min-height:44px;cursor:pointer}.pickfile:hover{background:#ffffff70}.pickfile:focus-within{outline:3px solid var(--go);outline-offset:2px}.pickfile input{position:absolute;opacity:0;width:1px;height:1px}
 select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}input[type=range]{min-height:44px}
+#pairs{display:flex;flex-wrap:wrap;gap:10px}#pairs button{display:inline-flex;align-items:center;gap:8px;padding:9px 12px}#pairs i{width:20px;height:20px;border-radius:50%}#pairs i+i{margin-left:-14px;mix-blend-mode:multiply}
 </style></head><body>
 <h1>Wall Press</h1>
 <p class="lead">Turn anything you made here into a poster, a sign or a big banner.</p>
@@ -39,6 +40,10 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 <div class="row"><label id="songbox" hidden>Song <select id="song"></select></label><label id="lookbox">Look <select id="look"></select></label></div>
 <div class="row"><label id="finebox">Lines <select id="fine"><option value="372">big and bold</option><option value="620" selected>finer</option><option value="1000">very fine</option></select></label><label id="detbox">Detail <input type="range" id="det" min="0" max="10" value="5"></label></div>
 <div class="row"><label>Ink color <input type="color" id="ink" value="#14181a"></label><label>Paper color <input type="color" id="paper" value="#ffffff"></label><button id="swap">Swap colors</button></div>
+<div id="twobox"><div class="row"><label><input type="checkbox" id="two"> Add a second ink</label></div>
+<div id="inks" hidden><div class="row"><label>Second ink <input type="color" id="ink2" value="#e4553f"></label><label>Share the lines <select id="how"></select></label></div>
+<div class="row"><span id="pairs" role="group" aria-label="Ink pairs"></span><button id="trade">Trade the two inks</button><button id="lucky">Surprise me</button></div>
+<p class="soft" id="about"></p></div></div>
 <div class="row"><label>Caption <input id="cap" maxlength="60" placeholder="leave empty for none" autocomplete="off"></label></div>
 <h2>4. Where will it be printed?</h2>
 <div class="row"><select id="kind" aria-label="Where will it be printed?"><option value="jpeg">a photo shop, like CVS (JPG)</option><option value="pdf">a print shop, like Staples (PDF)</option><option value="home">my own printer, on letter paper (PDF)</option><option value="png">anything else (PNG)</option></select></div>
@@ -65,30 +70,37 @@ function lay(x,aw,ah,ink,px){x.fillStyle=ink;const im=art.im,n=art.unit?Math.rou
 function borrowed(x,pw,ph,px){const ink=$("ink").value,text=$("cap").value.trim(),m=Math.min(pw,ph)*.07,room=text?Math.min(pw,ph)*.085:0,aw=pw-2*m,ah=ph-2*m-room;x.fillStyle=$("paper").value;x.fillRect(0,0,pw,ph);x.save();x.translate(m,m);art.draw?art.draw(x,aw,ah,ink,+$("fine").value):lay(x,aw,ah,ink,px);x.restore();words(x,text,ink,pw,ph,m,aw,true)}
 function page(x,pw,ph,px){if(from!=="waves")return borrowed(x,pw,ph,px);const k=+$("look").value,round=W.wall.looks[k].round,ink=$("ink").value,paper=$("paper").value,text=$("cap").value.trim();x.fillStyle=paper;x.fillRect(0,0,pw,ph);
   const m=Math.min(pw,ph)*.07,aw=pw-2*m,room=text?Math.min(pw,ph)*.085:0,ah=ph-2*m-room,H=+$("fine").value,side=Math.min(aw,ah),s=(round?side:ah)/H,L=round?H:Math.round(aw/s),X=round?(pw-side)/2:m,Y=round?m+(ah-side)/2:m;
-  x.save();x.translate(X,Y);x.scale(s,s);x.beginPath();x.rect(0,0,L,H);x.clip();W.wall.draw(x,{k,L,H,det:$("det").value/10,pen:pen,song,ink,paper});x.restore();words(x,text,ink,pw,ph,m,aw,round)}
+  x.save();x.translate(X,Y);x.scale(s,s);x.beginPath();x.rect(0,0,L,H);x.clip();W.wall.draw(x,{k,L,H,det:$("det").value/10,pen:pen,song,ink,paper,how:$("two").checked?$("how").value:"",ink2:$("ink2").value});x.restore();words(x,text,ink,pw,ph,m,aw,round)}
 function words(x,text,ink,pw,ph,m,aw,round){if(text){let z=Math.min(pw,ph)*.042;const f=()=>x.font=`700 ${z}px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif`;f();const t=x.measureText(text).width;if(t>aw){z*=aw/t;f()}x.fillStyle=ink;x.textBaseline="alphabetic";x.textAlign=round?"center":"left";x.fillText(text,round?pw/2:m,ph-m*.95)}}
 let pen=1;
 const apple=/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),best=cap=>{const[a,b]=inches();return Math.floor(Math.min(300,Math.sqrt(cap/(a*b)),16384/Math.max(a,b)))},CAP=apple?16.5e6:/Android/.test(navigator.userAgent)?64e6:110e6;
 const size=()=>{const[a,b]=inches();return`${a} × ${b} inches`};
 function look(){if(!(from==="waves"?W:art)||!$("feed").clientWidth)return;const[a,b]=inches(),st=getComputedStyle($("feed")),bw=$("feed").clientWidth-2*parseFloat(st.paddingLeft),bh=Math.max(178,Math.min(innerHeight*.42,440)-52),k=Math.min(bw/a,bh/b),r=Math.min(2,devicePixelRatio||1),c=$("view");c.style.width=a*k+"px";c.style.height=b*k+"px";render(c,k*r);
   if(!busy){const S=sheets();$("say").textContent=$("kind").value!=="home"?`${size()}. Order it at exactly this size, so nothing gets cropped.`:S.n===1?`${size()}, on one sheet of letter paper.`:`${size()}, on ${S.n} sheets of letter paper to tape together, ${S.r} ${S.r>1?"rows":"row"} of ${S.c}.`}
-  write("wall-set",{pick,w:$("w").value,h:$("h").value,flip,from,fine:$("fine").value,ink:$("ink").value,paper:$("paper").value,kind:$("kind").value})}
+  write("wall-set",{pick,w:$("w").value,h:$("h").value,flip,from,fine:$("fine").value,ink:$("ink").value,paper:$("paper").value,kind:$("kind").value,two:$("two").checked,ink2:$("ink2").value,how:way})}
+/* two inks. each look says which ways of sharing suit it, and the way you like best comes back when it can */
+const WAYS={s:["by sound","Low notes in the first ink, high notes in the second."],t:["taking turns","The two inks swap from one line to the next."],f:["a fade","The first ink drifts into the second, from left to right."]},PAIRS=[["#e4553f","#0d8a86","coral and teal"],["#ea5a3c","#2a4aa3","coral and blue"],["#d9982b","#22407f","mustard and deep blue"]];let way="s";
+function inks(){const on=$("two").checked,can=W&&W.wall&&W.wall.looks[+$("look").value];$("twobox").hidden=from!=="waves";$("inks").hidden=!on;if(!can)return;const h=$("how");h.textContent="";for(const k of can.two||"")h.add(new Option(WAYS[k][0],k));if((can.two||"").includes(way))h.value=way;$("about").textContent=h.value?WAYS[h.value][1]:""}
 let later;const soon=()=>{clearTimeout(later);later=setTimeout(look,90)};
 /* a PDF keeps the lines as lines, so they stay sharp at any size. this stands in for a canvas and writes down what is drawn */
 const num=v=>(Math.round(v*1e3)/1e3).toString();
-class Pen{constructor(h){this.o=[`1 0 0 -1 0 ${num(h)} cm`];this.path=[];this.pt=false;this.s={fillStyle:"#000000",strokeStyle:"#000000",lineWidth:1,lineCap:"butt",lineJoin:"miter"};this.stack=[];this.now={};this.masks=[]}
+class Pen{constructor(h){this.o=[`1 0 0 -1 0 ${num(h)} cm`];this.path=[];this.pt=false;this.s={fillStyle:"#000000",strokeStyle:"#000000",lineWidth:1,lineCap:"butt",lineJoin:"miter",tx:0,sx:1};this.fades=[];this.mixes=[];this.stack=[];this.now={};this.masks=[]}
   save(){this.o.push("q");this.stack.push([{...this.s},{...this.now}])}restore(){this.o.push("Q");[this.s,this.now]=this.stack.pop()}
-  translate(x,y){this.o.push(`1 0 0 1 ${num(x)} ${num(y)} cm`)}scale(x,y){this.o.push(`${+x.toFixed(7)} 0 0 ${+y.toFixed(7)} 0 0 cm`)}
+  translate(x,y){this.s.tx+=x*this.s.sx;this.o.push(`1 0 0 1 ${num(x)} ${num(y)} cm`)}scale(x,y){this.s.sx*=x;this.o.push(`${+x.toFixed(7)} 0 0 ${+y.toFixed(7)} 0 0 cm`)}
   beginPath(){this.path=[];this.pt=false}moveTo(x,y){this.path.push(num(x)+" "+num(y)+" m");this.pt=[x,y]}lineTo(x,y){if(!this.pt)return this.moveTo(x,y);this.path.push(num(x)+" "+num(y)+" l");this.pt=[x,y]}
   curve(a,b,c,d,x,y){this.path.push([a,b,c,d,x,y].map(num).join(" ")+" c");this.pt=[x,y]}
   quadraticCurveTo(a,b,x,y){const[p,q]=this.pt||[a,b];this.curve(p+(a-p)*2/3,q+(b-q)*2/3,x+(a-x)*2/3,y+(b-y)*2/3,x,y)}bezierCurveTo(...v){this.curve(...v)}
   closePath(){if(this.pt)this.path.push("h")}rect(x,y,w,h){this.path.push([x,y,w,h].map(num).join(" ")+" re");this.pt=[x,y]}
   arc(x,y,r,a,b){this.ellipse(x,y,r,r,0,a,b)}
   ellipse(x,y,rx,ry,t,a,b){let w=Math.min(2*Math.PI,b-a);const n=Math.max(1,Math.ceil(w/(Math.PI/2)-1e-9)),d=w/n,k=4/3*Math.tan(d/4),C=Math.cos(t),S=Math.sin(t),P=(u,v)=>[x+u*rx*C-v*ry*S,y+u*rx*S+v*ry*C];this.lineTo(...P(Math.cos(a),Math.sin(a)));for(let i=0;i<n;i++){const p=a+i*d,q=p+d,c=Math.cos,s=Math.sin;this.curve(...P(c(p)-k*s(p),s(p)+k*c(p)),...P(c(q)+k*s(q),s(q)-k*c(q)),...P(c(q),s(q)))}}
-  set(k,v,f){if(this.now[k]!==v){this.now[k]=v;this.o.push(f)}}ink(k,op){const h=this.s[k];this.set(k,h,rgb(h).map(v=>num(v)).join(" ")+" "+op)}
+  set(k,v,f){if(this.now[k]!==v){this.now[k]=v;this.o.push(f)}}ink(k,op){const h=this.s[k];if(h.stops)return this.set(k,h,`/Pattern ${op==="rg"?"cs":"CS"} /G${h.id} ${op==="rg"?"scn":"SCN"}`);this.set(k,h,rgb(h).map(v=>num(v)).join(" ")+" "+op)}
   fill(){this.ink("fillStyle","rg");this.o.push(this.path.join("\n"),"f")}
   stroke(){const s=this.s;this.ink("strokeStyle","RG");this.set("lw",s.lineWidth,num(s.lineWidth)+" w");this.set("cap",s.lineCap,({butt:0,round:1,square:2})[s.lineCap]+" J");this.set("join",s.lineJoin,({miter:0,round:1,bevel:2})[s.lineJoin]+" j");this.o.push(this.path.join("\n"),"S")}
   clip(){this.o.push(this.path.join("\n"),"W n")}fillRect(x,y,w,h){this.ink("fillStyle","rg");this.o.push([x,y,w,h].map(num).join(" ")+" re f")}
+  /* a fade, left to right. it is placed on the page itself, so it is worked out in page points */
+  createLinearGradient(a,_,b){const at=v=>this.s.tx+v*this.s.sx,g={id:this.fades.length,x0:at(a),x1:at(b),stops:[],addColorStop(_,c){g.stops.push(c)}};this.fades.push(g);return g}
+  /* two layers that multiply where they cross */
+  mix(w,h,one,two){const o=this.o,now=this.now,s=this.s,take=f=>{this.o=[];this.now={};this.s={...s};f();return this.o.join("\n")};const a=take(one),b=take(two);this.o=o;this.now=now;this.s=s;o.push(`/M${this.mixes.length} Do`);this.mixes.push({w,h,a,b})}
   measureText(t){Pen.m.font=this.font;return Pen.m.measureText(t)}
   mask(c,X,Y,W_,H_){const w=Math.ceil(c.width/8)*8,h=c.height,p=c.getContext("2d").getImageData(0,0,c.width,h).data,b=new Uint8Array(w/8*h).fill(255);for(let y=0;y<h;y++)for(let x=0;x<c.width;x++)if(p[(y*c.width+x)*4+3]>127)b[y*(w/8)+(x>>3)]&=~(128>>(x&7));this.ink("fillStyle","rg");this.o.push(`q ${num(W_*w/c.width)} 0 0 ${num(-H_)} ${num(X)} ${num(Y+H_)} cm /T${this.masks.length} Do Q`);this.masks.push({w,h,b})}
   /* words become a very fine stencil, so any alphabet and the same lettering come through */
@@ -102,12 +114,14 @@ function sheets(){const[a,b]=inches(),lap=.25,fit=(w,h)=>a<=w+1&&b<=h+1&&a<=w&&b
 async function pdf(home){const[a,b]=inches(),pw=a*72,ph=b*72,x=new Pen(ph);page(x,pw,ph,4);const parts=[],at=[];let len=0,id=0;const enc=new TextEncoder(),put=v=>{const u=typeof v==="string"?enc.encode(v):v;parts.push(u);len+=u.length},squeeze=async u=>typeof CompressionStream==="undefined"?[u,""]:[new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer()),"/Filter/FlateDecode"];
   const obj=(n,t)=>{at[n]=len;put(`${n} 0 obj\n${t}\nendobj\n`)},stream=async(n,dict,u)=>{const[z,f]=await squeeze(typeof u==="string"?enc.encode(u):u);at[n]=len;put(`${n} 0 obj\n<<${dict}${f}/Length ${z.length}>>\nstream\n`);put(z);put("\nendstream\nendobj\n")};
   put("%PDF-1.5\n");put(new Uint8Array([37,226,227,207,211,10]));id=5;const res=[];for(const[i,m]of x.masks.entries()){await stream(id,`/Type/XObject/Subtype/Image/ImageMask true/Width ${m.w}/Height ${m.h}/BitsPerComponent 1`,m.b);res.push(`/T${i} ${id++} 0 R`)}
-  await stream(3,`/Type/XObject/Subtype/Form/BBox[0 0 ${num(pw)} ${num(ph)}]/Resources<</XObject<<${res.join("")}>>>>`,x.o.join("\n"));obj(4,"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>");
+  for(const[i,m]of x.mixes.entries()){const box=`/Type/XObject/Subtype/Form/BBox[0 0 ${num(m.w)} ${num(m.h)}]/Group<</S/Transparency/CS/DeviceRGB/I true>>`,b=id++,c=id++;await stream(b,box+"/Resources<<>>",m.b);await stream(c,`${box}/Resources<</XObject<</B ${b} 0 R>>/ExtGState<</X<</BM/Multiply>>>>>>`,`q\n${m.a}\nQ\n/X gs /B Do`);res.push(`/M${i} ${c} 0 R`)}
+  const fades=x.fades.map(g=>`/G${g.id}<</PatternType 2/Shading<</ShadingType 2/ColorSpace/DeviceRGB/Coords[${num(g.x0)} 0 ${num(g.x1)} 0]/Extend[true true]/Function<</FunctionType 2/Domain[0 1]/N 1/C0[${rgb(g.stops[0]).map(num).join(" ")}]/C1[${rgb(g.stops[1]).map(num).join(" ")}]>>>>>>`).join("");
+  await stream(3,`/Type/XObject/Subtype/Form/BBox[0 0 ${num(pw)} ${num(ph)}]/Resources<</XObject<<${res.join("")}>>${fades?`/Pattern<<${fades}>>`:""}>>`,x.o.join("\n"));obj(4,"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>");
   const S=home?sheets():{c:1,r:1,w:a,h:b,lap:0,n:1},whole=S.n===1,W_=S.w*72,H_=S.h*72,m=whole?0:36,tw=W_-2*m,th=H_-2*m,lap=S.lap*72,kids=[];
   for(let j=0;j<S.r;j++)for(let i=0;i<S.c;i++){let t;if(whole)t=`q 1 0 0 1 ${num((W_-pw)/2)} ${num((H_-ph)/2)} cm /P Do Q`;else{const X=i*(tw-lap),Y=j*(th-lap),w=Math.min(tw,pw-X),h=Math.min(th,ph-Y),y0=H_-m-h;t=`q ${m} ${num(y0)} ${num(w)} ${num(h)} re W n 1 0 0 1 ${num(m-X)} ${num(H_-m-ph+Y)} cm /P Do Q\n0.6 G 0.5 w `;
       for(const[u,v]of[[m,H_-m],[m+w,H_-m],[m,y0],[m+w,y0]]){const sx=u===m?-1:1,sy=v===y0?-1:1;t+=`${num(u+sx*4)} ${num(v)} m ${num(u+sx*16)} ${num(v)} l S ${num(u)} ${num(v+sy*4)} m ${num(u)} ${num(v+sy*16)} l S `}
       t+=`\nBT /F 8 Tf 0.4 g ${m+24} ${num(H_-m+8)} Td (row ${j+1} of ${S.r}, sheet ${i+1} of ${S.c}) Tj ET`}
-    const c=id++,p=id++;await stream(c,"",t);obj(p,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${num(W_)} ${num(H_)}]/Contents ${c} 0 R/Resources<</XObject<</P 3 0 R>>/Font<</F 4 0 R>>>>>>`);kids.push(p+" 0 R")}
+    const c=id++,p=id++;await stream(c,"",t);obj(p,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${num(W_)} ${num(H_)}]${x.mixes.length?"/Group<</S/Transparency/CS/DeviceRGB>>":""}/Contents ${c} 0 R/Resources<</XObject<</P 3 0 R>>/Font<</F 4 0 R>>>>>>`);kids.push(p+" 0 R")}
   obj(1,"<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>");obj(2,`<</Type/Pages/Kids[${kids.join(" ")}]/Count ${kids.length}>>`);const start=len;put(`xref\n0 ${id}\n0000000000 65535 f \n`+Array.from({length:id-1},(_,i)=>String(at[i+1]).padStart(10,"0")+" 00000 n \n").join("")+`trailer<</Size ${id}/Root 1 0 R>>\nstartxref\n${start}\n%%EOF`);return new Blob(parts,{type:"application/pdf"})}
 /* write the real size into the file, so a print shop sees inches and not just dots */
 function crc(b){let c=~0;for(const v of b){c^=v;for(let k=0;k<8;k++)c=c&1?c>>>1^0xedb88320:c>>>1}return~c>>>0}
@@ -122,7 +136,10 @@ $("save").onclick=async()=>{if(busy||!(from==="waves"?W:art))return;busy=true;$(
   $("say").textContent=kind==="home"?"Saved. Print it at actual size (100%), not fit to page, on the best quality setting.":doc?`Saved, with lines that stay sharp at any size. Order it at ${size()}.`:`Saved, ${px} dots, ${dpi} per inch, ${(out.size/1e6).toFixed(1)} MB. Order it at ${size()}.`};
 SIZES.forEach(([a,b,t],i)=>{const e=document.createElement("button"),n=document.createElement("b"),s=document.createElement("span");n.textContent=!a?"Custom":a<12?`${b} × ${a}`:a>90?`${b/12} × ${a/12} feet`:`${b} × ${a}`;s.textContent=t;e.append(n,s);e.onclick=()=>{pick=i;sizes();look()};$("sizes").append(e)});
 const sizes=()=>{[...$("sizes").children].forEach((e,i)=>e.setAttribute("aria-pressed",i===pick));$("own").hidden=!!SIZES[pick][0]};
-for(const i of["w","h","ink","paper","cap","det"])$(i).oninput=soon;for(const i of["look","fine","kind"])$(i).onchange=look;
+for(const i of["w","h","ink","ink2","paper","cap","det"])$(i).oninput=soon;for(const i of["fine","kind"])$(i).onchange=look;$("look").onchange=$("two").onchange=()=>{inks();look()};$("how").onchange=()=>{way=$("how").value;inks();look()};
+$("trade").onclick=()=>{[$("ink").value,$("ink2").value]=[$("ink2").value,$("ink").value];look()};const wear=([a,b])=>{$("ink").value=a;$("ink2").value=b},any=v=>v[Math.random()*v.length|0];
+for(const p of PAIRS){const b=document.createElement("button");for(const c of p.slice(0,2)){const i=document.createElement("i");i.style.background=c;b.append(i)}b.append(p[2]);b.onclick=()=>{wear(p);look()};$("pairs").append(b)}
+$("lucky").onclick=()=>{if(!W||busy)return;const L=W.wall.looks,i=any(L.map((_,i)=>i).filter(i=>L[i].two&&i!==+$("look").value)),p=any(PAIRS);$("look").value=i;way=any([...L[i].two]);wear(Math.random()<.5?p:[p[1],p[0]]);inks();look()};
 $("song").onchange=()=>{song=+$("song").value;$("cap").value=$("song").selectedOptions[0].textContent;look()};
 $("swap").onclick=()=>{[$("ink").value,$("paper").value]=[$("paper").value,$("ink").value];look()};addEventListener("resize",soon);
 /* take what is open in Waves */
@@ -130,13 +147,13 @@ const FROM={waves:"Waves",words:"Words",zine:"Zine",drawings:"Drawings",chladni:
 for(const k in FROM){const b=document.createElement("button");b.textContent=FROM[k];b.dataset.k=k;b.onclick=()=>{if(!busy&&k!==from){from=k;arrive()}};$("froms").append(b)}
 $("flip").onclick=()=>{flip=!flip;sizes();look()};
 window.arrive=async()=>{const go=read_("wall-from");if(FROM[go]){from=go;try{localStorage.removeItem("wall-from")}catch{}}const me=++turn;$("save").disabled=true;[...$("froms").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===from));
-  $("lookbox").hidden=$("detbox").hidden=from!=="waves";$("finebox").hidden=from!=="waves"&&from!=="words";if(from!=="waves")$("songbox").hidden=true;$("say").textContent=`Getting your ${from==="words"?"words":from==="waves"?"song":"art"} from ${FROM[from]}…`;
+  $("lookbox").hidden=$("detbox").hidden=from!=="waves";inks();$("finebox").hidden=from!=="waves"&&from!=="words";if(from!=="waves")$("songbox").hidden=true;$("say").textContent=`Getting your ${from==="words"?"words":from==="waves"?"song":"art"} from ${FROM[from]}…`;
   if(from==="waves")return waves(me);if(last!==from)$("cap").value="";last=from;let a=null;try{const w=await parent.borrow(from);a=w.poster&&await w.poster()}catch{}if(me!==turn)return;art=a&&!a.empty?a:null;if(!art){const c=$("view");c.width=c.width;$("say").textContent=parent.borrow?`There's nothing in ${FROM[from]} yet. Make something there, then come back.`:"Open this from Neume Press, so it can borrow your art.";return}$("save").disabled=false;look()};
 let last="";const read_=k=>{try{return localStorage.getItem(k)}catch{return null}};
 async function waves(me){last=from;try{W=await parent.borrow("waves")}catch{}if(!W||!W.wall){$("say").textContent="Open this from Neume Press, so it can borrow your song from Waves.";W=null;return}if(me!==turn)return;
   const n=W.wall.now();if(!$("look").options.length)W.wall.looks.forEach((q,i)=>$("look").add(new Option(q.n+(q.round?" (round)":""),i)));$("look").value=n.look;$("det").value=n.det*10;pen=n.pen;song=n.song;$("cap").value=n.title;
-  $("song").textContent="";n.songs.forEach((t,i)=>$("song").add(new Option(t,i)));$("song").value=n.song;$("songbox").hidden=n.songs.length<2;$("save").disabled=false;look()}
+  $("song").textContent="";n.songs.forEach((t,i)=>$("song").add(new Option(t,i)));$("song").value=n.song;$("songbox").hidden=n.songs.length<2;$("save").disabled=false;inks();look()}
 let keep=null;window.adopt=h=>{keep=h};window.holding=()=>keep;window.leave=()=>{keep=null};window.isBusy=()=>busy;
-{const s=read("wall-set",null);if(s){pick=s.flip===undefined?(s.pick<8?s.pick:0):SIZES[s.pick]?s.pick:0;flip=!!s.flip;if(FROM[s.from])from=s.from;for(const i of["w","h","fine","ink","paper","kind"])if(s[i])$(i).value=s[i]}}
+{const s=read("wall-set",null);if(s){pick=s.flip===undefined?(s.pick<8?s.pick:0):SIZES[s.pick]?s.pick:0;flip=!!s.flip;if(FROM[s.from])from=s.from;for(const i of["w","h","fine","ink","ink2","paper","kind"])if(s[i])$(i).value=s[i];$("two").checked=!!s.two;if(WAYS[s.how])way=s.how}}
 sizes();arrive();
 </script></body></html>

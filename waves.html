@@ -169,12 +169,31 @@ function draw(k,L,H,det,title,o){const src=o?bit(snd,o):part();o=o||set_();const
   if(title){x.font='700 27px Bahnschrift,"DIN Alternate","Segoe UI",Roboto,sans-serif';x.textBaseline="alphabetic";let s=26;while(x.measureText(title).width>(q.round&&cutFor(k)===2?232:L-32)&&s>12)x.font=x.font.replace(/\d+px/,s--+"px");if(q.round){x.textAlign="center";x.fillText(title,L/2,W-10)}else x.fillText(title,pad,W-10)}if(o.night){x.globalCompositeOperation="difference";x.fillStyle="#fff";x.fillRect(0,0,L,W)}return c}
 /* what the Wall tab borrows: the same looks, drawn at any size and in any two colors */
 let wallOf=null,wallKey="";
-window.wall={looks:LOOKS.map(q=>({n:q.n,round:!!q.round})),
+/* two inks. which ways of sharing the lines suit each look: s by sound, t taking turns, f a fade */
+const TWO={grain:"stf",hills:"stf",reeds:"stf",map:"stf",braid:"stf",rain:"stf",stars:"stf",quilt:"stf",bloom:"stf",ripple:"stf",orbit:"stf",tumble:"stf",facet:"stf",comb:"stf",mandala:"stf",gem:"stf",diary:"tf",scales:"tf",pipes:"tf",chevron:"tf",spiral:"f",shimmer:"f",coil:"sf",bulge:"sf",string:"sf"},LINES={hills:d=>Math.round(12+d*16),braid:d=>Math.round(4+d*8)};
+/* the sound in two halves, low and high, cut where its own notes balance */
+let halfOf=null,halfIs;function halves(x){if(halfOf===x)return halfIs;const r=band(x,48,60,SR,55,7000).map(b=>b.reduce((s,v)=>s+Math.pow(v,3),0)),all=r.reduce((s,v)=>s+v,0);let i=0,s=0;while(i<59&&s+r[i]<all/2)s+=r[i++];
+  const f=cl(55*Math.pow(7000/55,(i+.5)/60),120,3000),w=6.283185*f/SR,C=Math.cos(w),part=hi=>{const y=Float32Array.from(x);for(const Q of[.5412,1.3066,.5412,1.3066]){const a=Math.sin(w)/2/Q,n=1+a,b1=(hi?-(1+C):1-C)/n,b0=(hi?1+C:1-C)/2/n,a1=-2*C/n,a2=(1-a)/n;let p=0,q=0,u=0,v=0;for(let k=0;k<y.length;k++){const t=y[k],o=b0*t+b1*p+b0*q-a1*u-a2*v;q=p;p=t;v=u;u=o;y[k]=o}}let m=1e-6;for(const v of y)m=Math.max(m,Math.abs(v));for(let k=0;k<y.length;k++)y[k]/=m;return y};
+  halfOf=x;return halfIs=[part(false),part(true)]}
+/* draw one look on x. ink is a color, a gradient, or a function that picks one for each line */
+function wallOn(x,q,snd,ink){const P=Object.getPrototypeOf(x),own=k=>Object.getOwnPropertyDescriptor(P,k),each=typeof ink==="function",hue=v=>v==="#fff"?q.paper:v==="#000"?each?ink(0):ink:v,names=["fillStyle","strokeStyle"];
+  for(const n of names){const d=own(n);Object.defineProperty(x,n,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,hue(v))}})}
+  const d=own("lineWidth");Object.defineProperty(x,"lineWidth",{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,Math.max(1,v*q.pen))}});
+  if(each){let n=0;for(const[k,s]of[["stroke","strokeStyle"],["fill","fillStyle"],["fillRect","fillStyle"]])x[k]=function(...v){const c=own(s);if(c.get.call(this)!==q.paper)c.set.call(this,ink(k==="stroke"?n++:Math.max(0,n-1)));P[k].apply(this,v)}}
+  x.fillStyle="#000";x.strokeStyle="#000";x.lineJoin="round";try{LOOKS[q.k].f(x,snd,q.L,q.H,q.det,SR)}finally{for(const k of[...names,"lineWidth","stroke","fill","fillRect"])delete x[k]}}
+/* low notes in one ink, high notes in the other, mixing where they cross. done in strips, so a big poster never needs three big canvases */
+function overlap(x,q,snd){const[lo,hi]=halves(snd);if(x.mix)return x.mix(q.L,q.H,()=>wallOn(x,q,lo,q.ink),()=>wallOn(x,q,hi,q.ink2));
+  const t=x.getTransform(),X=Math.max(0,Math.floor(t.e)),Y=Math.max(0,Math.floor(t.f)),w=Math.min(x.canvas.width,Math.ceil(t.e+q.L*t.a))-X,end=Math.min(x.canvas.height,Math.ceil(t.f+q.H*t.d)),tall=Math.max(64,Math.floor(5e6/w));
+  for(let y=Y;y<end;y+=tall){const h=Math.min(tall,end-y),[a,b]=[[lo,q.ink],[hi,q.ink2]].map(([s,ink])=>{const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");if(!g)throw 0;g.setTransform(t.a,0,0,t.d,t.e-X,t.f-y);wallOn(g,q,s,ink);return g});
+    a.setTransform(1,0,0,1,0,0);a.globalCompositeOperation="multiply";a.drawImage(b.canvas,0,0);x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(a.canvas,X,y);x.restore();a.canvas.width=b.canvas.width=1}}
+window.wall={looks:LOOKS.map(q=>({n:q.n,round:!!q.round,two:TWO[q.n]||""})),
   now:()=>({look,det:$("det").value/10,pen:+$("pen").value,night:$("night").checked,song:now,title:$("title").value.trim(),name:songs[now]?songs[now].n:label,songs:songs.map(s=>s.t||s.n)}),
   draw(x,q){const o=set_(),key=[q.song,o.zoom,o.where].join();if(!wallOf||wallOf.of!==(songs[q.song]||snd)||wallKey!==key){const s=songs[q.song];wallOf={of:s||snd,x:bit(s?grow_(s.x):snd,o)};wallKey=key}
-    const P=Object.getPrototypeOf(x),hue=v=>v==="#fff"?q.paper:v==="#000"?q.ink:v;for(const n of["fillStyle","strokeStyle"]){const d=Object.getOwnPropertyDescriptor(P,n);Object.defineProperty(x,n,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,hue(v))}})}
-    const d=Object.getOwnPropertyDescriptor(P,"lineWidth");Object.defineProperty(x,"lineWidth",{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,Math.max(1,v*q.pen))}});
-    x.fillStyle="#000";x.strokeStyle="#000";x.lineJoin="round";try{LOOKS[q.k].f(x,wallOf.x,q.L,q.H,q.det,SR)}finally{delete x.fillStyle;delete x.strokeStyle;delete x.lineWidth}}};
+    const v=wallOf.x,n=LINES[LOOKS[q.k].n];if(!q.how)return wallOn(x,q,v,q.ink);
+    if(q.how==="t")return wallOn(x,q,v,i=>i%2?q.ink2:q.ink);
+    if(q.how==="f"){const g=x.createLinearGradient(q.L*.12,0,q.L*.88,0);g.addColorStop(0,q.ink);g.addColorStop(1,q.ink2);return wallOn(x,q,v,g)}
+    if(n){const N=n(q.det);return wallOn(x,q,v,i=>i<N/2?q.ink2:q.ink)}
+    overlap(x,q,v)}};
 /* the pile of songs: name, caption, and the sound kept small */
 let songs=[],now=-1;const MOST=12,TALL=5900,shrink=x=>Int16Array.from(x,v=>v*32000),grow_=x=>Float32Array.from(x,v=>v/32000);
 function one(t,k=look){const q=LOOKS[k],H=t?334:372,L=q.round?W:+$("len").value,c=draw(k,L,H,$("det").value/10,t);
