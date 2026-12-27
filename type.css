@@ -1,0 +1,34 @@
+/* the lettering, packed inside the app so it is the same on every device and works offline. licenses are in fonts/LICENSES.txt */
+@font-face{font-family:"Instrument Sans";font-weight:400;font-display:swap;src:url(fonts/instrument-sans-400.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:600;font-display:swap;src:url(fonts/instrument-sans-600.woff2) format("woff2")}
+@font-face{font-family:"Special Elite";font-weight:400;font-display:swap;src:url(fonts/special-elite-400.woff2) format("woff2")}
+@font-face{font-family:"Syne Mono";font-weight:400;font-display:swap;src:url(fonts/syne-mono-400.woff2) format("woff2")}
+@font-face{font-family:"Workbench";font-weight:400;font-display:swap;src:url(fonts/workbench-400.woff2) format("woff2")}
+@font-face{font-family:"IM Fell English";font-weight:400;font-display:swap;src:url(fonts/im-fell-english-400.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-weight:400;font-display:swap;src:url(fonts/eb-garamond-400.woff2) format("woff2")}
+@font-face{font-family:"Uncial Antiqua";font-weight:400;font-display:swap;src:url(fonts/uncial-antiqua-400.woff2) format("woff2")}
+@font-face{font-family:"UnifrakturMaguntia";font-weight:400;font-display:swap;src:url(fonts/unifrakturmaguntia-400.woff2) format("woff2")}
+@font-face{font-family:"Smokum";font-weight:400;font-display:swap;src:url(fonts/smokum-400.woff2) format("woff2")}
+@font-face{font-family:"Reenie Beanie";font-weight:400;font-display:swap;src:url(fonts/reenie-beanie-400.woff2) format("woff2")}
+@font-face{font-family:"Homemade Apple";font-weight:400;font-display:swap;src:url(fonts/homemade-apple-400.woff2) format("woff2")}
+@font-face{font-family:"Rock Salt";font-weight:400;font-display:swap;src:url(fonts/rock-salt-400.woff2) format("woff2")}
+@font-face{font-family:"Yuji Boku";font-weight:400;font-display:swap;src:url(fonts/yuji-boku-400.woff2) format("woff2")}
+@font-face{font-family:"Love Ya Like A Sister";font-weight:400;font-display:swap;src:url(fonts/love-ya-like-a-sister-400.woff2) format("woff2")}
+@font-face{font-family:"Redacted Script";font-weight:400;font-display:swap;src:url(fonts/redacted-script-400.woff2) format("woff2")}
+@font-face{font-family:"Megrim";font-weight:400;font-display:swap;src:url(fonts/megrim-400.woff2) format("woff2")}
+@font-face{font-family:"Fredericka the Great";font-weight:400;font-display:swap;src:url(fonts/fredericka-the-great-400.woff2) format("woff2")}
+@font-face{font-family:"Barrio";font-weight:400;font-display:swap;src:url(fonts/barrio-400.woff2) format("woff2")}
+@font-face{font-family:"Rubik Dirt";font-weight:400;font-display:swap;src:url(fonts/rubik-dirt-400.woff2) format("woff2")}
+@font-face{font-family:"Rubik Wet Paint";font-weight:400;font-display:swap;src:url(fonts/rubik-wet-paint-400.woff2) format("woff2")}
+@font-face{font-family:"Codystar";font-weight:400;font-display:swap;src:url(fonts/codystar-400.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";font-weight:400;font-display:swap;src:url(fonts/courier-prime-400.woff2) format("woff2")}
+@font-face{font-family:"Cutive Mono";font-weight:400;font-display:swap;src:url(fonts/cutive-mono-400.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-weight:400;font-display:swap;src:url(fonts/cormorant-garamond-400.woff2) format("woff2")}
+@font-face{font-family:"Zeyada";font-weight:400;font-display:swap;src:url(fonts/zeyada-400.woff2) format("woff2")}
+@font-face{font-family:"Jim Nightshade";font-weight:400;font-display:swap;src:url(fonts/jim-nightshade-400.woff2) format("woff2")}
+@font-face{font-family:"Major Mono Display";font-weight:400;font-display:swap;src:url(fonts/major-mono-display-400.woff2) format("woff2")}
+@font-face{font-family:"Rubik Glitch";font-weight:400;font-display:swap;src:url(fonts/rubik-glitch-400.woff2) format("woff2")}
+@font-face{font-family:"Caesar Dressing";font-weight:400;font-display:swap;src:url(fonts/caesar-dressing-400.woff2) format("woff2")}
+body{font-family:"Instrument Sans","Segoe UI",Roboto,sans-serif}
+h1,h2,h3,nav[role=tablist] button{font-family:"IM Fell English",Georgia,serif;font-weight:400}
+h1{font-size:32px;line-height:1.15}h2{font-size:27px;line-height:1.15}h3{font-size:22px;line-height:1.2}

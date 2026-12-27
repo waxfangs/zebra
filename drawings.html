@@ -57,7 +57,7 @@ select{max-width:100%}label{min-width:0}label select{min-width:0;flex:0 1 auto}i
 .tick{width:24px;height:24px;accent-color:var(--ink);flex:none}#paper{width:min(100%,300px);height:auto!important;max-height:none;margin:0 auto;display:block}#slot{width:100%;max-height:52vh;overflow:auto}#six{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:0 0 12px}#six[hidden]{display:none}#six button{padding:5px}#six canvas{width:100%;height:auto;display:block}#six span{display:block;font-size:15px}
 #bar #say{flex:1 1 100%}.fold{margin:0 0 22px;border:1.5px solid var(--line);border-radius:8px;padding:0 14px}.fold summary{min-height:48px;padding:11px 0;font-weight:600;cursor:pointer}.fold summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}.fold[open]{padding-bottom:6px}.offer{margin:0 0 12px}
 @media(max-width:600px){#bar{gap:8px}#bar button{padding:9px 11px;font-size:16px}}
-</style></head><body>
+</style><link rel="stylesheet" href="type.css"></head><body>
 <header><h1 class="name">Drawings</h1><span id="who">no printer yet</span><button id="connect" class="main">Connect printer</button><button id="all" hidden>My printer wasn't listed</button></header>
 <p class="lead">Give it a sound, and it grows a picture out of it.</p>
 <div id="top"><div id="feed"><div id="slot"><canvas id="paper" role="img" aria-label="A drawing made from your sound" style="cursor:default"></canvas></div></div>
