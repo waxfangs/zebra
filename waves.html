@@ -345,4 +345,4 @@ function mine(all){tab_.mine(snd,songs[now]?songs[now].n:label,songs[now]?songs[
 const awake=(async()=>{const[o,q]=await Promise.all([Sound.read("waves"),Sound.read("waves-now")]);if(o&&!opening&&!mr){if(o.songs&&o.songs.length){songs=o.songs;if(q&&q.t)songs.forEach((s,i)=>{if(q.t[i]!==undefined)s.t=q.t[i]});choose(q&&songs[q.now]?q.now:0)}else if(o.x)take(grow_(o.x),o.label);await tab_.boot(q&&q.id||"kept")}else await tab_.boot(null)})();
 window.arrive=async()=>{await awake;await tab_.sync()};
 $("which").textContent=label;refresh();thumbs();buttons();
-</script></body></html>
+</script><script src="zebra.js"></script></body></html>
